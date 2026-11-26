@@ -1,0 +1,19 @@
+# Claves y secretos
+.env
+!.env.example
+.streamlit/secrets.toml
+
+# Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Logs
+*.log
+*.err
+
+# Vectores intermedios (pesados, se regeneran)
+vectores_lotes/

@@ -1,15 +1,27 @@
 import os
 import re
+import sys
+from dotenv import load_dotenv
 from neo4j import GraphDatabase
 from groq import Groq
+
+load_dotenv()
 
 # =========================================================================
 # CREDENCIALES Y CONEXIÓN
 # =========================================================================
-NEO4J_URI = "neo4j+s://0764d10c.databases.neo4j.io"
-NEO4J_USER = "0764d10c"
-NEO4J_PASSWORD = "U9K2ZtRxhE3zBR_8LtGniLgxVt_2nr6XKnVT3AikSDY"
-GROQ_API_KEY = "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"
+_VARIABLES_REQUERIDAS = ('NEO4J_URI', 'NEO4J_USERNAME', 'NEO4J_PASSWORD', 'GROQ_API_KEY')
+_faltantes = [v for v in _VARIABLES_REQUERIDAS if not os.environ.get(v)]
+if _faltantes:
+    sys.exit(
+        "Error: falta(n) la(s) variable(s) de entorno: " + ", ".join(_faltantes)
+        + ". Defínela(s) en el archivo .env de la raíz del repositorio (ver .env.example)."
+    )
+
+NEO4J_URI = os.environ.get("NEO4J_URI")
+NEO4J_USER = os.environ.get("NEO4J_USERNAME")
+NEO4J_PASSWORD = os.environ.get("NEO4J_PASSWORD")
+GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
 
 # Modelo confirmado en tu cuenta de Groq
 MODELO_GROQ = "openai/gpt-oss-120b"

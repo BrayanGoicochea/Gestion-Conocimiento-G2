@@ -1,13 +1,25 @@
 import os
+import sys
 import json
+from dotenv import load_dotenv
 from neo4j import GraphDatabase
+
+load_dotenv()
 
 # =========================================================================
 # CREDENCIALES DE CONEXIÓN A NEO4J AURADB
 # =========================================================================
-NEO4J_URI = "neo4j+s://0764d10c.databases.neo4j.io"
-NEO4J_USER = "0764d10c"
-NEO4J_PASSWORD = "U9K2ZtRxhE3zBR_8LtGniLgxVt_2nr6XKnVT3AikSDY"
+_VARIABLES_REQUERIDAS = ('NEO4J_URI', 'NEO4J_USERNAME', 'NEO4J_PASSWORD')
+_faltantes = [v for v in _VARIABLES_REQUERIDAS if not os.environ.get(v)]
+if _faltantes:
+    sys.exit(
+        "Error: falta(n) la(s) variable(s) de entorno: " + ", ".join(_faltantes)
+        + ". Defínela(s) en el archivo .env de la raíz del repositorio (ver .env.example)."
+    )
+
+NEO4J_URI = os.environ.get("NEO4J_URI")
+NEO4J_USER = os.environ.get("NEO4J_USERNAME")
+NEO4J_PASSWORD = os.environ.get("NEO4J_PASSWORD")
 
 DIRECTORIO_ACTUAL = os.path.dirname(os.path.abspath(__file__))
 CARPETA_RAIZ = os.path.dirname(DIRECTORIO_ACTUAL)
