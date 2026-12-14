@@ -19,11 +19,11 @@ import metricas  # noqa: E402
 REGISTRO = os.path.join(AQUI, "registro_consultas.jsonl")
 
 
-def registrar(segundos, herramientas, citas, verificadas):
+def registrar(segundos, herramientas, citas, verificadas, hechos=None, aviso=""):
     """Guarda indicadores de cada consulta (no se guarda el texto de la pregunta)."""
     with open(REGISTRO, "a", encoding="utf-8") as f:
         f.write(json.dumps({"fecha": datetime.now().isoformat(timespec="seconds"), "segundos": round(segundos, 1),
-                            "grafo": "consultar_grafo" in herramientas, "citas": citas,
+                            "grafo_intento": "consultar_grafo" in herramientas, "grafo_hechos": bool(hechos), "grafo_error": "Neo4j no disponible" in aviso, "citas": citas,
                             "verificadas": verificadas}) + "\n")
 
 
@@ -58,21 +58,26 @@ def mostrar_dashboard(n_documentos, n_fragmentos):
     c[2].metric("Nodos del grafo", f"{nodos:,}")
     c[3].metric("Relaciones", f"{sum(relaciones.values()):,}")
 
+    st.markdown("**Estado técnico y contenido**")
     st.markdown("**Conocimiento por tipo de relación**")
     st.bar_chart(pd.Series(relaciones, name="relaciones"), horizontal=True)
     st.caption(f"Fuente del grafo: {origen}.")
 
     st.markdown("**Uso del agente**")
+    st.caption("Datos locales y temporales de esta instancia; pueden perderse al reiniciar. No se guarda el texto de las preguntas.")
     q = consultas()
     citas = sum(x["citas"] for x in q)
     u = st.columns(4)
     u[0].metric("Consultas", len(q))
     u[1].metric("Tiempo medio", f"{sum(x['segundos'] for x in q) / len(q):.1f} s" if q else "—")
-    u[2].metric("Usaron el grafo", f"{sum(x['grafo'] for x in q) / len(q):.0%}" if q else "—")
-    u[3].metric("Citas verificadas", f"{sum(x['verificadas'] for x in q) / citas:.0%}" if citas else "—")
+    nuevos = [x for x in q if "grafo_hechos" in x]
+    u[2].metric("Grafo aportó hechos", f"{sum(x['grafo_hechos'] for x in nuevos)} / {len(nuevos)}" if nuevos else "—")
+    u[3].metric("Citas coincidentes", f"{sum(x['verificadas'] for x in q) / citas:.0%}" if citas else "—")
 
+    st.caption("Coincidencia identifica fuente y página en el contexto; no verifica el contenido ni la eficacia clínica. Los registros antiguos se excluyen del indicador del grafo.")
     datos = metricas.cargar()
     if datos:
-        st.markdown(f"**Calidad del agente** ({datos['evaluadas']} preguntas)")
+        st.markdown(f"**Evaluación histórica** ({datos['evaluadas']} preguntas)")
+        st.caption("Evaluación guardada con juez automático y referencias del grafo; puede no corresponder a la versión actual.")
         st.bar_chart(pd.Series({metricas.NOMBRES[k][0]: v for k, v in datos["promedios"].items()}, name="puntaje"),
                      horizontal=True)

@@ -50,7 +50,7 @@ def indicadores(detalle):
     con_cita = sum("[Fuente:" in x["respuesta"] or "[Grafo:" in x["respuesta"] for x in detalle)
     con_grafo = sum("consultar_grafo" in x["herramientas"] for x in detalle)
     return [("Preguntas respondidas", respondidas, n), ("Respuestas con cita", con_cita, n),
-            ("Usaron el grafo", con_grafo, n)]
+            ("Grafo solicitado", con_grafo, n)]
 
 
 @st.dialog("📏 ¿Qué tan bien responde el agente?", width="large")
@@ -59,6 +59,8 @@ def mostrar_metricas():
     if not datos or not datos.get("detalle"):
         st.info("Aún no hay resultados. Ejecuta HITO 12 / evaluar.py.")
         return
+    st.caption("Evaluación histórica con juez automático y referencias derivadas del grafo. No demuestra eficacia clínica; versión y fecha pueden no estar disponibles.")
+    st.caption(f"Fecha: {datos.get('fecha_utc', 'no registrada')} · Commit: {datos.get('commit', 'no registrado')} · Juez: {datos.get('juez', 'no registrado')}")
     detalle = datos["detalle"]
     st.caption(f"Se le hicieron {datos['evaluadas']} preguntas y se calificó cada respuesta de 0 % a 100 %.  "
                "🟢 70 % o más · 🟠 40 a 69 % · 🔴 menos de 40 %")

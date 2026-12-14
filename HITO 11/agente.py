@@ -30,6 +30,7 @@ sys.path.insert(0, os.path.join(RAIZ, "HITO 10"))
 import graphrag  # noqa: E402  (HITO 10: consultas al grafo y verificación de citas)
 import motor_rag as motor  # noqa: E402  (búsqueda semántica y reglas de redacción)
 sys.path.insert(0, os.path.join(RAIZ, "HITO 11"))
+import seguridad  # noqa: E402
 import usos  # noqa: E402  (usos registrados de cada planta del catálogo)
 
 MODELO_DECISION = "openai/gpt-oss-20b"
@@ -75,6 +76,7 @@ _neo4j = {}
 class Estado(TypedDict, total=False):
     pregunta: str
     previa: str
+    reescribir: bool
     api_key: str
     k: int
     plantas: list
@@ -119,7 +121,7 @@ def hechos_por_malestar(driver, pregunta):
 
 def decidir(e):
     consulta, herramientas = e["pregunta"], ["buscar_documentos", "consultar_grafo"]
-    if e.get("api_key"):
+    if e.get("api_key") and e.get("reescribir", True):
         try:
             r = cliente_groq(e["api_key"]).chat.completions.create(
                 model=MODELO_DECISION, temperature=0, max_completion_tokens=800, reasoning_effort="low",
@@ -237,15 +239,21 @@ def garantizar_respuesta(r, pregunta):
         if usos.tiene_usos(planta):
             hechos = usos.hechos_de_planta(planta)
             r.update(respuesta=usos.respuesta_desde_grafo(planta, hechos), error=None,
+                     aviso="Se usó una respuesta alternativa del grafo porque la generación no estuvo disponible o no encontró información.",
                      hechos=hechos + [h for h in r.get("hechos", []) if h not in hechos])
             break
     return r
 
 
-def responder(pregunta, api_key, k=4, plantas=None, solo_foco=False, previa=None):
+def responder(pregunta, api_key, k=4, plantas=None, solo_foco=False, previa=None, reescribir=True):
     """Ejecuta el agente y audita las citas. Devuelve el estado final."""
+    preventiva = seguridad.respuesta_segura(pregunta)
+    if preventiva:
+        return {"respuesta": preventiva, "error": None, "evidencia": [], "hechos": [],
+                "traza": None, "herramientas": [], "validas": set(), "total_citas": 0,
+                "verificadas": 0, "t_llm": 0.0, "aviso": "Respuesta preventiva de salud."}
     r = AGENTE.invoke({"pregunta": pregunta, "previa": previa, "api_key": api_key, "k": k,
-                       "plantas": plantas or [], "solo_foco": solo_foco})
+                       "plantas": plantas or [], "solo_foco": solo_foco, "reescribir": reescribir})
     if api_key:
         r = garantizar_respuesta(r, pregunta)
     total, verificadas, validas = 0, 0, set()

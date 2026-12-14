@@ -32,8 +32,8 @@ REGLAS OBLIGATORIAS:
 3. Nunca inventes nombres de archivos, números de página, plantas ni preparaciones.
 4. Si los fragmentos no contienen la respuesta, responde exactamente: "{MENSAJE_SIN_EVIDENCIA}"
    Si solo la contienen en parte, responde lo que esté respaldado y declara explícitamente qué parte no se encuentra registrada en el corpus.
-5. Redacta en español, con tono académico y claro. Usa párrafos breves o viñetas.
-6. Si la consulta trata una situación de riesgo para la salud (p. ej., mordedura de serpiente), termina recordando que la información es documental y no sustituye la atención médica profesional.
+5. Redacta en español, con tono claro y breve: 1 a 3 frases salvo que el usuario pida más detalle. Describe usos como registros tradicionales, nunca como eficacia clínica demostrada. No recomiendes dosis ni usos en embarazo.
+6. Si la consulta incluye salud, aclara que los usos tradicionales no demuestran eficacia clínica y no sustituyen la atención profesional.
 7. Si el MENSAJE ORIGINAL DEL USUARIO pide un formato o extensión (p. ej. "más resumido", "en una frase", "con viñetas", "explícalo fácil"), aplícalo a la respuesta a la PREGUNTA, manteniendo las citas obligatorias."""
 
 MODELO_REESCRITURA = "llama-3.1-8b-instant"  # rápido; si no está disponible se usa MODELO_LLM
