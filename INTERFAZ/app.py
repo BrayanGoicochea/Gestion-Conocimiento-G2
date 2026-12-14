@@ -7,6 +7,11 @@ import streamlit as st
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import motor_rag as motor  # noqa: E402
+for _hito in ("HITO 11", "HITO 12", "HITO 13"):
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), _hito))
+import agente  # noqa: E402  (HITO 11)
+from metricas import mostrar_metricas  # noqa: E402  (HITO 12)
+from dashboard import mostrar_dashboard, registrar  # noqa: E402  (HITO 13)
 
 st.set_page_config(
     page_title="Saberes Tsáchila · Asistente RAG",
@@ -221,6 +226,10 @@ with st.sidebar:
     st.divider()
 
     st.button("🗑️ Nueva conversación", on_click=limpiar, width="stretch")
+    if st.button("📏 Métricas", width="stretch"):
+        mostrar_metricas()
+    if st.button("📊 Dashboard", width="stretch"):
+        mostrar_dashboard(n_docs, stats["vectores"])
 
     api_key = obtener_api_key()
     if not api_key:
@@ -371,6 +380,9 @@ def mostrar_proceso(msg, idx):
 
 
 def mostrar_respuesta(msg, idx):
+    st.caption("🤖 Herramientas del agente: " + ", ".join(msg.get("herramientas", [])))
+    if msg.get("aviso"):
+        st.info(msg["aviso"])
     if msg.get("error"):
         st.error(f"No se pudo redactar la respuesta con Groq: {msg['error']}")
     if msg.get("sin_llm"):
@@ -385,6 +397,9 @@ def mostrar_respuesta(msg, idx):
         st.markdown(tarjetas_fuentes(msg), unsafe_allow_html=True)
     else:
         st.info("No se recuperó ningún fragmento para esta consulta.")
+    if msg.get("hechos"):
+        with st.expander(f"🕸️ Relaciones del grafo ({len(msg['hechos'])})"):
+            st.table(msg["hechos"])
     with st.expander("🔎 Ver detalle y consola"):
         pestana_texto, pestana_consola = st.tabs(["📖 Fragmentos", "🖥️ Consola del proceso"])
         with pestana_texto:
@@ -395,36 +410,22 @@ def mostrar_respuesta(msg, idx):
 
 
 def procesar(pregunta, k, solo_foco, api_key, reescribir):
+    """HITO 11: la respuesta la produce el agente (documentos + grafo)."""
     with st.chat_message("assistant", avatar="🌿"):
-        with st.spinner("Buscando en el corpus y redactando la respuesta…"):
-            consulta, info_reescritura = pregunta, None
-            if api_key and reescribir:
-                previas = [m["content"] for m in ss.historial[:-1] if m["role"] == "user"]
-                consulta, info_reescritura = motor.reescribir_pregunta(pregunta, api_key, contexto=previas[-1] if previas else None)
-            plantas = motor.detectar_plantas(f"{pregunta} {consulta}")
+        with st.spinner("El agente está consultando los documentos y el grafo…"):
+            t0 = time.time()
+            plantas = []
             if ss.foco_sel != "— Ninguna —":
-                elegida = next(p for p in catalogo if p["comun"] == ss.foco_sel)
-                if elegida["comun"] not in [p["comun"] for p in plantas]:
-                    plantas.append(elegida)
-            evidencia, traza = motor.recuperar(pregunta, k=k, plantas_foco=plantas, solo_foco=solo_foco and bool(plantas),
-                                               pregunta_busqueda=consulta, reescritura=info_reescritura)
-
-            msg = {"role": "assistant", "content": "", "evidencia": evidencia, "traza": traza, "validas": set(),
-                   "total_citas": 0, "verificadas": 0, "t_llm": 0.0, "sin_llm": False, "error": None}
-            if not api_key:
-                msg["sin_llm"] = True
-            elif not evidencia:
-                msg["content"] = motor.MENSAJE_SIN_EVIDENCIA
-            else:
-                try:
-                    t0 = time.time()
-                    msg["content"] = motor.redactar_respuesta(consulta, evidencia, api_key, mensaje_original=pregunta) or motor.MENSAJE_SIN_EVIDENCIA
-                    msg["t_llm"] = time.time() - t0
-                except Exception as e:  # clave inválida, sin red, límite de uso…
-                    msg["error"] = str(e)
-                    msg["sin_llm"] = True
-            if msg["content"]:
-                msg["total_citas"], msg["verificadas"], msg["validas"] = motor.auditar_citas(msg["content"], evidencia)
+                plantas = [next(p for p in catalogo if p["comun"] == ss.foco_sel)]
+            previas = [m["content"] for m in ss.historial[:-1] if m["role"] == "user"]
+            r = agente.responder(pregunta, api_key, k=k, plantas=plantas, solo_foco=solo_foco,
+                                 previa=previas[-1] if previas else None)
+            msg = {"role": "assistant", "content": r.get("respuesta", ""), "evidencia": r["evidencia"],
+                   "traza": r["traza"], "validas": r["validas"], "total_citas": r["total_citas"],
+                   "verificadas": r["verificadas"], "t_llm": r.get("t_llm", 0.0),
+                   "sin_llm": not api_key or bool(r.get("error")), "error": r.get("error"),
+                   "herramientas": r["herramientas"], "hechos": r.get("hechos", []), "aviso": r.get("aviso", "")}
+            registrar(time.time() - t0, r["herramientas"], r["total_citas"], r["verificadas"])
     ss.historial.append(msg)
     st.rerun()
 

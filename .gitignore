@@ -17,3 +17,6 @@ __pycache__/
 
 # Vectores intermedios (pesados, se regeneran)
 vectores_lotes/
+# Índice vectorial y registro local
+HITO 9/chroma_db_tsachila/
+HITO 13/registro_consultas.jsonl

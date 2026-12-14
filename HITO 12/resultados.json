@@ -1,0 +1,409 @@
+{
+  "evaluadas": 30,
+  "juez": "openai/gpt-oss-20b",
+  "detalle": [
+    {
+      "pregunta": "¿Cuál es el nombre científico de la planta Achiote?",
+      "referencia": "Achiote: Bixa orellana",
+      "id": 1,
+      "respuesta": "El nombre científico de la planta conocida como achiote es **Bixa orellana L.** [Fuente: Achiote_Bixa_orellana_W7117742170.pdf, Pág. 1] [Fuente: Achiote_Bixa_orellana_W4413302426.pdf, Pág. 2]",
+      "herramientas": [
+        "buscar_documentos"
+      ],
+      "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 0.6,
+      "context_recall": 1.0
+    },
+    {
+      "pregunta": "¿Cuál es el nombre científico de la planta Barbasco de rama?",
+      "referencia": "Barbasco de rama: Phyllanthaceae, Phyllanthus acuminatus",
+      "id": 2,
+      "respuesta": "El nombre científico de la planta conocida como **Barbasco de rama** es **Phyllanthus acuminatus**. [Grafo: Barbasco de rama -TIENE_NOMBRE_CIENTIFICO-> Phyllanthus acuminatus | Plantas Medicinales y Gastronómicas - Centro Cultural UNI-SHU (Texto Plano) (1).pdf]",
+      "herramientas": [
+        "buscar_documentos",
+        "consultar_grafo"
+      ],
+      "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 0.2,
+      "context_recall": 1.0
+    },
+    {
+      "pregunta": "¿Cuál es el nombre científico de la planta Colin arashili?",
+      "referencia": "Colin arashili: Polybotrya alfredii",
+      "id": 3,
+      "respuesta": "El nombre científico de la planta Colin‑arashili es **Polybotrya alfredii Brade**. [Fuente: Monografia_Etnobotanica_Plantas_Tradicionales_UNI_SHU_Tsachila.pdf, Pág. 2]",
+      "herramientas": [
+        "buscar_documentos"
+      ],
+      "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 0.3,
+      "context_recall": 1.0
+    },
+    {
+      "pregunta": "¿Cuál es el nombre científico de la planta Hierba del trueno?",
+      "referencia": "Hierba del trueno: Floscopa peruviana",
+      "id": 4,
+      "respuesta": "El nombre científico de la planta conocida como **Hierba del trueno** es **Floscopa peruviana Hassk.** [Fuente: Plantas Medicinales y Gastronómicas - Centro Cultural UNI‑SHU (Texto Plano) (1).pdf, Pág. 3]",
+      "herramientas": [
+        "buscar_documentos"
+      ],
+      "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 0.25,
+      "context_recall": 1.0
+    },
+    {
+      "pregunta": "¿Cuál es el nombre científico de la planta Oton korotape?",
+      "referencia": "Oton korotape: Ruellia colorata",
+      "id": 5,
+      "respuesta": "El nombre científico de la planta conocida como **Oton korotape** es **Ruellia colorata** [​Grafo: Oton korotape -TIENE_NOMBRE_CIENTIFICO-> Ruellia colorata | Plantas Medicinales y Gastronómicas - Centro Cultural UNI-SHU.pdf].",
+      "herramientas": [
+        "buscar_documentos",
+        "consultar_grafo"
+      ],
+      "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 0.1,
+      "context_recall": 1.0
+    },
+    {
+      "pregunta": "¿Cuál es el nombre científico de la planta Planta insectívora?",
+      "referencia": "Planta insectívora: Nepenthes sp., Utricularia foliosa",
+      "id": 6,
+      "respuesta": "Esta información no se encuentra registrada en el corpus documental consultado.",
+      "herramientas": [
+        "buscar_documentos"
+      ],
+      "faithfulness": 0.0,
+      "answer_relevancy": 0.0,
+      "context_precision": 0.0,
+      "context_recall": 0.0
+    },
+    {
+      "pregunta": "¿Cuál es el nombre científico de la planta Simayuca?",
+      "referencia": "Simayuca: Manihot pavoniana, Manihot brachyloba",
+      "id": 7,
+      "respuesta": "Esta información no se encuentra registrada en el corpus documental consultado.",
+      "herramientas": [
+        "buscar_documentos"
+      ],
+      "faithfulness": 0.0,
+      "answer_relevancy": 0.0,
+      "context_precision": 0.0,
+      "context_recall": 0.0
+    },
+    {
+      "pregunta": "¿Cuál es el nombre científico de la planta Zarzaparrilla?",
+      "referencia": "Zarzaparrilla: Smilax officinalis",
+      "id": 8,
+      "respuesta": "El nombre científico de la planta conocida como **Zarzaparrilla** es **_Smilax officinale_**【Fuente: Plantas Medicinales y Gastronómicas - Centro Cultural UNI‑SHU (Texto Plano) (1).pdf, Pág. 7】.",
+      "herramientas": [
+        "buscar_documentos"
+      ],
+      "faithfulness": 0.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 0.5,
+      "context_recall": 0.0
+    },
+    {
+      "pregunta": "¿A qué familia botánica pertenece Synechanthus warsewiczianu?",
+      "referencia": "Synechanthus warsewiczianu: Araceae",
+      "id": 9,
+      "respuesta": "Esta información no se encuentra registrada en el corpus documental consultado.",
+      "herramientas": [
+        "buscar_documentos"
+      ],
+      "faithfulness": 0.0,
+      "answer_relevancy": 0.0,
+      "context_precision": 0.0,
+      "context_recall": 0.0
+    },
+    {
+      "pregunta": "¿A qué familia botánica pertenece Calathea crotalifera?",
+      "referencia": "Calathea crotalifera: Marantaceae",
+      "id": 10,
+      "respuesta": "Calathea crotalifera pertenece a la familia **Marantaceae**. [Fuente: Plantas Medicinales y Gastronómicas - Centro Cultural UNI‑SHU (Texto Plano) (1).pdf, Pág. 5]",
+      "herramientas": [
+        "buscar_documentos"
+      ],
+      "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 0.5,
+      "context_recall": 1.0
+    },
+    {
+      "pregunta": "¿A qué familia botánica pertenece Albahaca de monte?",
+      "referencia": "Albahaca de monte: Lamiaceae",
+      "id": 11,
+      "respuesta": "Albahaca de monte (Ocimum micranthum) pertenece a la familia botánica **Lamiaceae**. [Fuente: Plantas Medicinales y Gastronómicas - Centro Cultural UNI‑SHU (Texto Plano) (1).pdf, Pág. 1]",
+      "herramientas": [
+        "buscar_documentos"
+      ],
+      "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 0.1,
+      "context_recall": 1.0
+    },
+    {
+      "pregunta": "¿A qué familia botánica pertenece Colin arashili?",
+      "referencia": "Colin arashili: Dryopteridaceae",
+      "id": 12,
+      "respuesta": "Colin‑arashili (Tsáfiqui: *Colin‑arashili*), cuyo nombre científico es *Polybotrya alfredii* Brade, pertenece a la familia botánica **Dryopteridaceae**. [Fuente: Monografia_Etnobotanica_Plantas_Tradicionales_UNI_SHU_Tsachila.pdf, Pág. 2]",
+      "herramientas": [
+        "buscar_documentos"
+      ],
+      "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 0.5,
+      "context_recall": 1.0
+    },
+    {
+      "pregunta": "¿A qué familia botánica pertenece Katsa tape?",
+      "referencia": "Katsa tape: Solanaceae",
+      "id": 13,
+      "respuesta": "Katsa tape pertenece a la familia **Solanaceae**.  \n\n- Según el registro del grafo: [Grafo: Katsa tape -PERTENECE_A_FAMILIA-> Solanaceae | Plantas Medicinales y Gastronómicas - Centro Cultural UNI-SHU.pdf]  \n- Confirmado en la tabla del fragmento 1, donde se indica “Katsa´ tape … Solanum Schlechtendahlianum Solanaceae” [Fuente: Plantas Medicinales y Gastronómicas - Centro Cultural UNI-SHU (Texto Plano) (1).pdf, Pág. 4].",
+      "herramientas": [
+        "buscar_documentos",
+        "consultar_grafo"
+      ],
+      "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 0.2,
+      "context_recall": 1.0
+    },
+    {
+      "pregunta": "¿A qué familia botánica pertenece Planta de murciélago?",
+      "referencia": "Planta de murciélago: Capparaceae, Cleomaceae",
+      "id": 14,
+      "respuesta": "La **Planta de murciélago** está clasificada en la familia **Capparaceae**.  \n\n- Según el registro tabular del corpus: “Planta de murciélago … Cleome pilosa benth **Capparaceae**” [Fuente: Plantas Medicinales y Gastronómicas - Centro Cultural UNI‑SHU (Texto Plano) (1).pdf, Pág. 5].  \n- Además, el grafo documental indica que la Planta de murciélago pertenece a la familia Capparaceae [Grafo: Planta de murciélago -PERTENECE_A_FAMILIA-> Capparaceae | Plantas Medicinales y Gastronómicas - Centro Cultural UNI‑SHU.pdf].",
+      "herramientas": [
+        "buscar_documentos",
+        "consultar_grafo"
+      ],
+      "faithfulness": 0.5,
+      "answer_relevancy": 1.0,
+      "context_precision": 0.5,
+      "context_recall": 1.0
+    },
+    {
+      "pregunta": "¿A qué familia botánica pertenece Suashi'li?",
+      "referencia": "Suashi'li: Fabaceae",
+      "id": 15,
+      "respuesta": "Esta información no se encuentra registrada en el corpus documental consultado.",
+      "herramientas": [
+        "buscar_documentos"
+      ],
+      "faithfulness": 0.0,
+      "answer_relevancy": 0.0,
+      "context_precision": 0.0,
+      "context_recall": 0.0
+    },
+    {
+      "pregunta": "¿Qué parte de la planta Ajengibre se utiliza?",
+      "referencia": "Ajengibre: hojas, raíces, Raíz",
+      "id": 16,
+      "respuesta": "- Hojas – utilizadas para preparar infusiones dirigidas al sistema nervioso.  \n  [Fuente: Plantas Medicinales y Gastronómicas - Centro Cultural UNI‑SHU (Texto Plano) (1).pdf, Pág. 8]  \n  [Grafo: Ajengibre -USA_PARTE-> hojas | Plantas Medicinales y Gastronómicas - Centro Cultural UNI‑SHU (Texto Plano) (1).pdf]\n\n- Raíces – empleadas para curar infecciones estomacales, limpiar las vías urinarias e inflamación de los riñones.  \n  [Fuente: Plantas Medicinales y Gastronómicas - Centro Cultural UNI‑SHU (Texto Plano) (1).pdf, Pág. 8]  \n  [Grafo: Ajengibre -USA_PARTE-> raíces | Plantas Medicinales y Gastronómicas - Centro Cultural UNI‑SHU (Texto Plano) (1).pdf]",
+      "herramientas": [
+        "buscar_documentos",
+        "consultar_grafo"
+      ],
+      "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 0.5,
+      "context_recall": 1.0
+    },
+    {
+      "pregunta": "¿Qué parte de la planta Bastón de faraón se utiliza?",
+      "referencia": "Bastón de faraón: Flor",
+      "id": 17,
+      "respuesta": "La información disponible en los fragmentos consultados no indica de manera explícita qué parte de la planta denominada **Bastón de faraón** se emplea en sus preparaciones.  \n\nEsta información no se encuentra registrada en el corpus documental consultado.",
+      "herramientas": [
+        "buscar_documentos"
+      ],
+      "faithfulness": 0.0,
+      "answer_relevancy": 0.5,
+      "context_precision": 0.2,
+      "context_recall": 1.0
+    },
+    {
+      "pregunta": "¿Qué parte de la planta Uña de gato se utiliza?",
+      "referencia": "Uña de gato: Tallo, Corteza leñosa",
+      "id": 18,
+      "respuesta": "La parte de la planta **Uña de gato** que se emplea, según los documentos del corpus, es el **tallo** [Fuente: Plantas Medicinales y Gastronómicas - Centro Cultural UNI‑SHU (Texto Plano) (1).pdf, Pág. 26].  \n\nEn otro registro se indica que, en la medicina tradicional peruana, también se utilizan la **corteza** (corteza del tronco) y las **raíces** de *Uncaria tomentosa* (Uña de gato) para diversas preparaciones [Fuente: Uncaria_tomentosa_journalpone0131882.pdf, Pág. 2].  \n\n*Nota:* La información proviene exclusivamente de los fragmentos citados; para cualquier uso terapéutico se recomienda consultar a un profesional de la salud.",
+      "herramientas": [
+        "buscar_documentos"
+      ],
+      "faithfulness": 0.9,
+      "answer_relevancy": 0.9,
+      "context_precision": 0.4,
+      "context_recall": 1.0
+    },
+    {
+      "pregunta": "¿Qué parte de la planta Zarzaparrilla se utiliza?",
+      "referencia": "Zarzaparrilla: Raíz rizomatosa",
+      "id": 19,
+      "respuesta": "La parte de la planta **Zarzaparrilla** que se emplea es **las hojas**【Fuente: ETNOTURISMO_Y_PROPIEDADES_FITOQUÍMICAS_DE_LAS_W7219438246.pdf, Pág. 6】【Fuente: ETNOTURISMO_Y_PROPIEDADES_FITOQUÍMICAS_DE_LAS_W7219438246.pdf, Pág. 9】.",
+      "herramientas": [
+        "buscar_documentos"
+      ],
+      "faithfulness": 0.0,
+      "answer_relevancy": 0.0,
+      "context_precision": 0.0,
+      "context_recall": 0.0
+    },
+    {
+      "pregunta": "¿Cuál es el nombre tsafiqui de Achiote?",
+      "referencia": "Achiote: Mú",
+      "id": 20,
+      "respuesta": "Esta información no se encuentra registrada en el corpus documental consultado.",
+      "herramientas": [
+        "buscar_documentos",
+        "consultar_grafo"
+      ],
+      "faithfulness": 0.0,
+      "answer_relevancy": 0.0,
+      "context_precision": 0.1,
+      "context_recall": 0.9
+    },
+    {
+      "pregunta": "¿Cuál es el nombre tsafiqui de Helecho?",
+      "referencia": "Helecho: Hará",
+      "id": 21,
+      "respuesta": "El nombre **tsafiqui** del helecho registrado es **Colin‑arashili**【Fuente: Monografia_Etnobotanica_Plantas_Tradicionales_UNI_SHU_Tsachila.pdf, Pág. 2】.",
+      "herramientas": [
+        "buscar_documentos"
+      ],
+      "faithfulness": 0.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 0.3,
+      "context_recall": 0.0
+    },
+    {
+      "pregunta": "¿Cuál es el nombre tsafiqui de Pinta?",
+      "referencia": "Pinta: Pinta",
+      "id": 22,
+      "respuesta": "El nombre tsáfiqui de la planta conocida como **Pinta** es **“Pinta”**.  \n\n- Evidencia documental del grafo: [Grafo: Pinta -TIENE_NOMBRE_TSAFIQUI-> Pinta | Plantas Medicinales y Gastronómicas - Centro Cultural UNI-SHU.pdf]  \n- Confirmación en el fragmento del corpus: [Fuente: Monografia_Etnobotanica_Plantas_Tradicionales_UNI_SHU_Tsachila.pdf, Pág. 4]",
+      "herramientas": [
+        "buscar_documentos",
+        "consultar_grafo"
+      ],
+      "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 0.2,
+      "context_recall": 1.0
+    },
+    {
+      "pregunta": "¿Qué plantas se registran para picadura de insectos?",
+      "referencia": "Bejuco, Hierba de serpiente, Zaragoza",
+      "id": 23,
+      "respuesta": "**Plantas registradas para el tratamiento de picaduras de insectos**  \n\n- *Allium cepa* (cebolla) – alta eficacia (FL 70‑100 %) [Fuente: Smilax_journalpone0242944.pdf, Pág. 16]  \n- *Cocos nucifera* (coco) – alta eficacia (FL 70‑100 %) [Fuente: Smilax_journalpone0242944.pdf, Pág. 16]  \n- *Ocimum sanctum* (albahaca sagrada) – alta eficacia (FL 70‑100 %) [Fuente: Smilax_journalpone0242944.pdf, Pág. 16]  \n- *Argemone mexicana* – eficacia moderada (FL 50‑70 %) [Fuente: Smilax_journalpone0242944.pdf, Pág. 16]  \n- *Flacourtia indica* – eficacia moderada (FL 50‑70 %) [Fuente: Smilax_journalpone0242944.pdf, Pág. 16]  \n- *Gloriosa superba* – eficacia moderada (FL 50‑70 %) [Fuente: Smilax_journalpone0242944.pdf, Pág. 16]  \n- *Crateva adansonii* – eficacia baja (FL <50 %) [Fuente: Smilax_journalpone0242944.pdf, Pág. 16]  \n- *Achyranthes aspera* – eficacia moderada (FL 50‑70 %) [Fuente: Smilax_journalpone0242944.pdf, Pág. 16]  \n- *Tamarindus indica* – eficacia moderada (FL 50‑70 %) [Fuente: Smilax_journalpone0242944.pdf, Pág. 16]  \n- *Abrus precatorius* – alta eficacia (FL 70‑100 %) [Fuente: Smilax_journalpone0242944.pdf, Pág. 16]  \n- *Aristolochia indica* – alta eficacia (FL 70‑100 %) [Fuente: Smilax_journalpone0242944.pdf, Pág. 16]  \n- *Cissampelos pareira* – alta eficacia (FL 70‑100 %) [Fuente: Smilax_journalpone0242944.pdf, Pág. 16]  \n- *Hemidesmus indicus* – alta eficacia (FL 70‑100 %) [Fuente: Smilax_journalpone0242944.pdf, Pág. 16]  \n- *Piper nigrum* – alta eficacia (FL 70‑100 %) [Fuente: Smilax_journalpone0242944.pdf, Pág. 16]  \n- *Rauvolfia canescens* – alta eficacia (FL 70‑100 %) [Fuente: Smilax_journalpone0242944.pdf, Pág. 16]  \n- *Smilax zeylanica* – eficacia moderada (FL 50‑70 %) [Fuente: Smilax_journalpone0242944.pdf, Pág. 16]  \n- *Barleria lupulina* – eficacia moderada (FL 50‑70 %) [Fuente: Smilax_journalpone0242944.pdf, Pág. 16]  \n- *Buchanania lanzan* – eficacia moderada (FL 50‑70 %) [Fuente: Smilax_journalpone0242944.pdf, Pág. 16]  \n- *Glossogyne bidens* – eficacia moderada (FL 50‑70 %) [Fuente: Smilax_journalpone0242944.pdf, Pág. 16]  \n- *Martynia annua* – eficacia moderada (FL 50‑70 %) [Fuente: Smilax_journalpone0242944.pdf, Pág. 16]  \n- *Nardostachys jatamansi* – eficacia moderada (FL 50‑70 %) [Fuente: Smilax_journalpone0242944.pdf, Pág. 16]  \n\n*Nota:* La información proviene exclusivamente del fragmento indicado y no sustituye la atención médica profesional en caso de picaduras graves.",
+      "herramientas": [
+        "buscar_documentos"
+      ],
+      "faithfulness": 0.2,
+      "answer_relevancy": 0.3,
+      "context_precision": 0.1,
+      "context_recall": 0.0
+    },
+    {
+      "pregunta": "¿Qué plantas se registran para estrés?",
+      "referencia": "Suashili, Bastón de faraón",
+      "id": 24,
+      "respuesta": "Esta información no se encuentra registrada en el corpus documental consultado.",
+      "herramientas": [
+        "buscar_documentos"
+      ],
+      "faithfulness": 0.0,
+      "answer_relevancy": 0.0,
+      "context_precision": 0.0,
+      "context_recall": 0.0
+    },
+    {
+      "pregunta": "¿Qué plantas se registran para inflamación de la próstata?",
+      "referencia": "Betilla, Uña de gato",
+      "id": 25,
+      "respuesta": "Esta información no se encuentra registrada en el corpus documental consultado.",
+      "herramientas": [
+        "buscar_documentos"
+      ],
+      "faithfulness": 0.0,
+      "answer_relevancy": 0.0,
+      "context_precision": 0.0,
+      "context_recall": 0.0
+    },
+    {
+      "pregunta": "¿Qué plantas se registran para parásitos intestinales?",
+      "referencia": "Ayahuasca, Paban-Shili",
+      "id": 26,
+      "respuesta": "**Plantas registradas para el tratamiento de parásitos intestinales en la medicina tradicional tsáchila**\n\n- **Philodendron ernestii Engl.** – indicada contra parásitos intestinales.  \n  [Fuente: Bejuco_Cyclanthaceae_Carludovica_W2108594592.pdf, Pág. 16]\n\n- **Bactris gasipaes Kunth** – utilizada para eliminar “mal aire” y parásitos intestinales.  \n  [Fuente: Bejuco_Cyclanthaceae_Carludovica_W2108594592.pdf, Pág. 16]\n\n- **Mikania micrantha Kunth** – empleada para “mal aire”, protección contra enfermedades del río y dolor de garganta; también se menciona en el contexto de parásitos intestinales.  \n  [Fuente: Bejuco_Cyclanthaceae_Carludovica_W2108594592.pdf, Pág. 16]\n\n- **Couroupita guianensis Aubl.** – sus frutos y tallos poseen actividad anti‑parasitical.  \n  [Fuente: Hierba_del_trueno_Floscopa_peruviana_W2493968358.pdf, Pág. 5]",
+      "herramientas": [
+        "buscar_documentos"
+      ],
+      "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 0.2,
+      "context_recall": 0.5
+    },
+    {
+      "pregunta": "¿Qué plantas se registran para hemorragias?",
+      "referencia": "Espasmo de arco, Cordoncillo",
+      "id": 27,
+      "respuesta": "Según el corpus documental consultado, la única planta registrada por los Tsáchilas para el tratamiento de hemorragias es:\n\n- **Cyclopogon epiphytica** (Dodson) — Nombre Tsáchila: *Amo pini tape*.  \n  - Preparación: el zumo de toda la planta macerada se administra por vía oral a la persona que presenta hemorragia, por ejemplo, tras la picadura de una serpiente.  \n  - Fuente: [Fuente: ETNOBOTÁNICA_TSÁCHILA_PICHINCHA-ECUADOR_W7217728698.pdf, Pág. 50]\n\nNo se encuentran otras especies asociadas a hemorragias en los fragmentos proporcionados.  \n\n*Nota:* La información proviene exclusivamente de documentos etnobotánicos y no sustituye la atención médica profesional en casos de hemorragia.",
+      "herramientas": [
+        "buscar_documentos"
+      ],
+      "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 0.25,
+      "context_recall": 0.0
+    },
+    {
+      "pregunta": "¿Qué plantas se registran para sistema nervioso?",
+      "referencia": "Ajengibre",
+      "id": 28,
+      "respuesta": "**Plantas registradas con uso para el sistema nervioso (salud mental y/o estímulo)**  \n\n- *Piptadenia flava* (Spreng. ex DC.) Benth. – empleada para trastornos del sistema nervioso y salud mental (p. ej., como tranquilizante).  \n  [Fuente: Bejuco_Cyclanthaceae_Carludovica_W2809515747.pdf, Pág. 26]\n\n- *Samanea saman* (Jacq.) Merr. – indicada para el sistema nervioso y salud mental (p. ej., como tranquilizante).  \n  [Fuente: Bejuco_Cyclanthaceae_Carludovica_W2809515747.pdf, Pág. 26]\n\n- *Drimys granadensis* L. f. – utilizada como estimulante del sistema nervioso y salud mental.  \n  [Fuente: Bejuco_Cyclanthaceae_Carludovica_W2809515747.pdf, Pág. 42]\n\n- *Drimys winteri* J.R. Forst. & G. Forst. – empleada como estimulante del sistema nervioso y salud mental.  \n  [Fuente: Bejuco_Cyclanthaceae_Carludovica_W2809515747.pdf, Pág. 42]",
+      "herramientas": [
+        "buscar_documentos"
+      ],
+      "faithfulness": 0.0,
+      "answer_relevancy": 0.5,
+      "context_precision": 0.2,
+      "context_recall": 0.0
+    },
+    {
+      "pregunta": "¿A qué familia pertenecen las plantas que se registran para picadura de insectos?",
+      "referencia": "Bejuco: Cyclanthaceae, Hierba de serpiente: Melastomataceae, Zaragoza: Aristolochiaceae",
+      "id": 29,
+      "respuesta": "Las plantas registradas para el control de picaduras de insectos pertenecen a la familia **Piperaceae**【Fuente: Ampo_Piper_tuberculatum_W4300413088.pdf, Pág. 1】.",
+      "herramientas": [
+        "buscar_documentos"
+      ],
+      "faithfulness": 0.0,
+      "answer_relevancy": 0.0,
+      "context_precision": 0.0,
+      "context_recall": 0.0
+    },
+    {
+      "pregunta": "¿A qué familia pertenecen las plantas que se registran para estrés?",
+      "referencia": "Suashili: Fabaceae, Bastón de faraón: Zingiberaceae",
+      "id": 30,
+      "respuesta": "Esta información no se encuentra registrada en el corpus documental consultado.",
+      "herramientas": [
+        "buscar_documentos"
+      ],
+      "faithfulness": 0.0,
+      "answer_relevancy": 0.0,
+      "context_precision": 0.0,
+      "context_recall": 0.5
+    }
+  ],
+  "promedios": {
+    "faithfulness": 0.487,
+    "answer_relevancy": 0.607,
+    "context_precision": 0.207,
+    "context_recall": 0.53
+  }
+}
