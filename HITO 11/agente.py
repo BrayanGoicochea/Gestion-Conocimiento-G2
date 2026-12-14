@@ -29,6 +29,8 @@ sys.path.insert(0, os.path.join(RAIZ, "HITO 10"))
 
 import graphrag  # noqa: E402  (HITO 10: consultas al grafo y verificación de citas)
 import motor_rag as motor  # noqa: E402  (búsqueda semántica y reglas de redacción)
+sys.path.insert(0, os.path.join(RAIZ, "HITO 11"))
+import usos  # noqa: E402  (usos registrados de cada planta del catálogo)
 
 MODELO_DECISION = "openai/gpt-oss-20b"
 
@@ -162,6 +164,9 @@ def consultar_grafo(e):
                     h = {"sujeto": f["s"], "relacion": f["rel"], "objeto": f["o"], "fuente": f["f"] or "grafo"}
                     if h not in hechos:
                         hechos.append(h)
+        # Los hechos de la planta nombrada van primero y completos
+        propios = [h for p in plantas_nombradas(e["pregunta"]) for h in usos.hechos_de_planta(p)]
+        hechos = propios + [h for h in hechos if h not in propios]
         return {"hechos": hechos[:40], "aviso": "" if hechos else "El grafo no aportó relaciones para esta pregunta."}
     except Exception as error:
         _neo4j.clear()
@@ -214,10 +219,35 @@ def es_mordedura(pregunta):
                 and not re.search(r"\b(document|inventario|tradicional|registr)", q))
 
 
+def plantas_nombradas(pregunta):
+    """Plantas del catálogo cuyo nombre común aparece en la pregunta."""
+    q = motor.normalizar(pregunta)
+    return [p for p in motor.detectar_plantas(pregunta)
+            if re.search(rf"(?<![a-z]){re.escape(motor.normalizar(p['comun']))}(?![a-z])", q)]
+
+
+def garantizar_respuesta(r, pregunta):
+    """Si preguntan por el uso de una planta con registros, nunca se responde que no hay información."""
+    texto = r.get("respuesta", "")
+    if texto and "no se encuentra registrada en el corpus" not in texto:
+        return r
+    if not re.search(r"para que|se usa|\busos?\b|sirve|utiliza", motor.normalizar(pregunta)):
+        return r
+    for planta in plantas_nombradas(pregunta):
+        if usos.tiene_usos(planta):
+            hechos = usos.hechos_de_planta(planta)
+            r.update(respuesta=usos.respuesta_desde_grafo(planta, hechos), error=None,
+                     hechos=hechos + [h for h in r.get("hechos", []) if h not in hechos])
+            break
+    return r
+
+
 def responder(pregunta, api_key, k=4, plantas=None, solo_foco=False, previa=None):
     """Ejecuta el agente y audita las citas. Devuelve el estado final."""
     r = AGENTE.invoke({"pregunta": pregunta, "previa": previa, "api_key": api_key, "k": k,
                        "plantas": plantas or [], "solo_foco": solo_foco})
+    if api_key:
+        r = garantizar_respuesta(r, pregunta)
     total, verificadas, validas = 0, 0, set()
     if r.get("respuesta"):
         total, verificadas, validas = motor.auditar_citas(r["respuesta"], r["evidencia"])

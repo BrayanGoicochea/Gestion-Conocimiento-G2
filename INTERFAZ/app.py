@@ -7,9 +7,11 @@ import streamlit as st
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import motor_rag as motor  # noqa: E402
+from portada import aplicar_estilo, marca_lateral, mostrar_portada, mostrar_ruta  # noqa: E402
 for _hito in ("HITO 11", "HITO 12", "HITO 13"):
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), _hito))
 import agente  # noqa: E402  (HITO 11)
+import usos  # noqa: E402  (HITO 11)
 from metricas import mostrar_metricas  # noqa: E402  (HITO 12)
 from dashboard import mostrar_dashboard, registrar  # noqa: E402  (HITO 13)
 
@@ -17,7 +19,7 @@ st.set_page_config(
     page_title="Saberes Tsáchila · Asistente RAG",
     page_icon="🌿",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",  # en celular el menú empieza cerrado
 )
 
 VISTA_CONSULTA = "💬 Consulta"
@@ -156,6 +158,7 @@ section[data-testid="stSidebar"] { background: linear-gradient(180deg, #ecfdf5 0
 .aviso { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; border-radius: 14px; padding: .75rem 1rem; font-size: .9rem; margin-bottom: .6rem; }
 </style>
 """, unsafe_allow_html=True)
+aplicar_estilo()
 
 
 # -------------------------------------------------------------
@@ -222,6 +225,7 @@ nombres_plantas = [p["comun"] for p in catalogo]
 # BARRA LATERAL
 # -------------------------------------------------------------
 with st.sidebar:
+    marca_lateral()
     st.radio("Navegación", [VISTA_CONSULTA, VISTA_PLANTAS, VISTA_INTERNO], key="vista", label_visibility="collapsed")
     st.divider()
 
@@ -251,6 +255,10 @@ with st.sidebar:
 # COMPONENTES
 # -------------------------------------------------------------
 def cabecera(compacta=False):
+    if not compacta:
+        mostrar_portada([(f"{n_docs}", "documentos"), (f"{stats['vectores']:,}", "fragmentos"),
+                         (f"{len(usos._hechos())}", "relaciones en el grafo")])
+        return
     st.markdown("""
     <div class="hero compact">
         <h1>🌿 Saberes Tsáchila</h1>
@@ -447,6 +455,7 @@ def vista_consulta():
         cols = st.columns(len(EJEMPLOS))
         for col, (etiqueta, texto) in zip(cols, EJEMPLOS):
             col.button(etiqueta, key=f"ej_{etiqueta}", on_click=preguntar, args=(texto,), help=texto, width="stretch")
+        mostrar_ruta()
 
     for i, msg in enumerate(ss.historial):
         if msg["role"] == "user":
@@ -467,12 +476,13 @@ def vista_consulta():
 def vista_plantas():
     cabecera(compacta=True)
     st.markdown('<div class="titulo-seccion">🌿 Catálogo de plantas del corpus</div>'
-                '<div class="sub">Plantas con ficha propia en el corpus. Pulsa una para preguntar sobre ella: la búsqueda se enfoca en sus fichas.</div>',
+                '<div class="sub">Plantas con usos registrados. Pulsa una para preguntar sobre ella: la búsqueda se enfoca en sus fichas.</div>',
                 unsafe_allow_html=True)
     filtro = st.text_input("Buscar planta", placeholder="Ej.: achiote, Piper, guayusa…", label_visibility="collapsed")
     q = motor.normalizar(filtro)
-    visibles = [p for p in catalogo if q in motor.normalizar(p["comun"] + " " + p["cientifico"])]
-    st.caption(f"{len(visibles)} de {len(catalogo)} plantas")
+    con_usos = [p for p in catalogo if usos.tiene_usos(p)]  # solo las que el sistema puede contestar
+    visibles = [p for p in con_usos if q in motor.normalizar(p["comun"] + " " + p["cientifico"])]
+    st.caption(f"{len(visibles)} de {len(con_usos)} plantas")
     for fila in range(0, len(visibles), 3):
         cols = st.columns(3)
         for col, p in zip(cols, visibles[fila:fila + 3]):
