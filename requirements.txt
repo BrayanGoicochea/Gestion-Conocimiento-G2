@@ -1,0 +1,11 @@
+streamlit==1.57.0
+numpy
+pandas
+onnxruntime
+tokenizers
+huggingface-hub
+langgraph
+neo4j==6.4.1
+groq==1.7.0
+python-dotenv
+truststore

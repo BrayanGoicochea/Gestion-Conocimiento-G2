@@ -99,6 +99,9 @@ def detectar_plantas(pregunta):
 # -------------------------------------------------------------
 @lru_cache(maxsize=1)
 def cargar_recursos():
+    if os.environ.get("MODO_NUBE") == "1":  # HITO 11: modelo comprimido e índice compacto
+        import nube
+        return nube.cargar_recursos()
     if not RUTA_DB.isascii():
         raise RuntimeError(
             f"La ruta de la base vectorial contiene tildes o caracteres especiales:\n{RUTA_DB}\n"
