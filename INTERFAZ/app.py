@@ -2,6 +2,7 @@ import os
 import sys
 import html
 import time
+import json
 from urllib.parse import quote
 
 import streamlit as st
@@ -178,6 +179,17 @@ def contar_documentos():
     return len({m["fuente"] for m in metas})
 
 
+@st.cache_data(show_spinner=False)
+def resultados_cobertura():
+    """Resultados de la prueba de recuperación; no equivalen a revisión de pertinencia."""
+    ruta = os.path.join(os.path.dirname(os.path.dirname(__file__)), "VALIDACION_RECUPERACION_42.json")
+    try:
+        with open(ruta, encoding="utf-8") as archivo:
+            return {x["planta"]: x for x in json.load(archivo)}
+    except (OSError, ValueError, KeyError):
+        return {}
+
+
 def obtener_api_key():
     clave = os.environ.get("GROQ_API_KEY", "")
     if not clave:
@@ -264,7 +276,7 @@ def cabecera(compacta=False):
     st.markdown("""
     <div class="hero compact">
         <h1>🌿 Saberes Tsáchila</h1>
-        <p>Medicina ancestral · cada respuesta cita su fuente y página</p>
+        <p>Medicina ancestral · consulta de fuentes y evidencia</p>
     </div>""", unsafe_allow_html=True)
 
 
@@ -299,6 +311,25 @@ def tarjetas_fuentes(msg):
         chips.append(f'<a class="chip" href="{html.escape(enlace, quote=True)}" target="_blank" '
                      f'rel="noopener noreferrer">📄 {html.escape(nombre)} · <b>pág. {ev["pagina"]}</b>{marca}</a>')
     return ('<div class="fuentes-titulo">Fuentes citadas en la respuesta</div>' + "".join(chips)) if chips else ""
+
+
+def tarjetas_fuentes_grafo(msg):
+    """Fuentes de hechos citados; el grafo no conserva número de página."""
+    chips, vistas = [], set()
+    for hecho in msg.get("hechos", []):
+        if agente.graphrag.cita_grafo(hecho) not in msg["content"]:
+            continue
+        nombre = hecho.get("fuente", "")
+        if nombre in vistas:
+            continue
+        vistas.add(nombre)
+        ruta = os.path.join(os.path.dirname(os.path.dirname(__file__)), "Archivos", "corpus_rag_tsachila", nombre)
+        if os.path.basename(nombre) == nombre and nombre.lower().endswith(".pdf") and os.path.isfile(ruta):
+            enlace = "https://github.com/BrayanGoicochea/Gestion-Conocimiento-G2/blob/main/Archivos/corpus_rag_tsachila/" + quote(nombre, safe="")
+            chips.append(f'<a class="chip" href="{html.escape(enlace, quote=True)}" target="_blank" rel="noopener noreferrer">🕸️ {html.escape(nombre)}</a>')
+        else:
+            chips.append(f'<span class="chip">🕸️ {html.escape(nombre or "fuente no disponible")}</span>')
+    return ('<div class="fuentes-titulo">Fuentes del grafo citadas (sin página)</div>' + "".join(chips)) if chips else ""
 
 
 def tarjeta_fragmento(i, ev):
@@ -345,7 +376,9 @@ def texto_consola(msg):
         L.append(f'      #{i}  sim={ev["score"]:.3f}  dist={ev["distancia"]:.3f}  chunk={ev["id_chunk"]}  '
                  f'[Fuente: {ev["fuente"]}, Pág. {ev["pagina"]}]')
     L.append("")
-    if msg.get("sin_llm"):
+    if msg.get("modo") == "extraccion":
+        L += ["[4/5] PROMPT → no se envió", "[5/5] RESPUESTA → consulta directa del catálogo y fragmentos"]
+    elif msg.get("sin_llm"):
         L += ["[4/5] PROMPT → no se envió (no hay API key de Groq)", "[5/5] RESPUESTA → no generada"]
     else:
         L += [f'[4/5] PROMPT ENVIADO AL LLM  ({motor.MODELO_LLM}, temperatura 0.1)',
@@ -360,7 +393,7 @@ def mostrar_proceso(msg, idx):
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Vectorizar", f"{t['t_vectorizar'] * 1000:.0f} ms")
     c2.metric("Buscar en el índice", f"{t['t_busqueda'] * 1000:.0f} ms")
-    c3.metric("Redactar (Groq)", f"{msg['t_llm']:.1f} s" if not msg.get("sin_llm") else "—")
+    c3.metric("Redactar (Groq)", f"{msg['t_llm']:.1f} s" if not msg.get("sin_llm") and msg.get("modo") != "extraccion" else "—")
     c4.metric("Citas coincidentes", f"{msg['verificadas']}/{msg['total_citas']}" if not msg.get("sin_llm") else "—")
 
     st.markdown("**🖥️ Consola del proceso**")
@@ -389,7 +422,7 @@ def mostrar_proceso(msg, idx):
                 '<th>Documento</th><th>Pág.</th><th>Chunk</th><th>Origen</th></tr></thead><tbody>'
                 + "".join(filas) + "</tbody></table></div>", unsafe_allow_html=True)
 
-    if not msg.get("sin_llm"):
+    if not msg.get("sin_llm") and msg.get("modo") != "extraccion":
         st.markdown("**③ Mensaje que recibió el LLM**")
         with st.expander("Instrucciones del sistema (reglas de citación)"):
             st.code(motor.PROMPT_SISTEMA, language="text")
@@ -401,7 +434,13 @@ def mostrar_respuesta(msg, idx):
     if msg.get("aviso"):
         st.info(msg["aviso"])
     if msg.get("error"):
-        st.error("No se pudo generar la respuesta. El servicio puede estar temporalmente indisponible o haber alcanzado su límite.")
+        mensajes = {
+            "limite": "El proveedor alcanzó temporalmente su límite de consultas. Inténtalo más tarde.",
+            "autenticacion": "El servicio de respuestas no pudo autenticarse. El administrador debe revisar su configuración.",
+            "tiempo": "El servicio de respuestas tardó demasiado. Inténtalo nuevamente.",
+            "servicio": "El servicio de respuestas no está disponible en este momento.",
+        }
+        st.error(mensajes.get(msg["error"], mensajes["servicio"]))
     if msg.get("sin_llm"):
         st.markdown('<div class="aviso">🔑 Sin clave de Groq no se redacta la respuesta; abajo están las fuentes que encontré.</div>',
                     unsafe_allow_html=True)
@@ -417,6 +456,7 @@ def mostrar_respuesta(msg, idx):
     elif msg["traza"] is not None:
         st.info("No se recuperó ningún fragmento para esta consulta.")
     if msg.get("hechos"):
+        st.markdown(tarjetas_fuentes_grafo(msg), unsafe_allow_html=True)
         with st.expander(f"🕸️ Relaciones del grafo ({len(msg['hechos'])})"):
             st.table(msg["hechos"])
     if msg["traza"] is None:
@@ -445,7 +485,8 @@ def procesar(pregunta, k, solo_foco, api_key, reescribir):
                    "traza": r["traza"], "validas": r["validas"], "total_citas": r["total_citas"],
                    "verificadas": r["verificadas"], "t_llm": r.get("t_llm", 0.0),
                    "sin_llm": not api_key and not r.get("respuesta"), "error": r.get("error"),
-                   "herramientas": r["herramientas"], "hechos": r.get("hechos", []), "aviso": r.get("aviso", "")}
+                   "herramientas": r["herramientas"], "hechos": r.get("hechos", []), "aviso": r.get("aviso", ""),
+                   "modo": r.get("modo", "generacion")}
             registrar(time.time() - t0, r["herramientas"], r["total_citas"], r["verificadas"], r.get("hechos"), r.get("aviso", ""))
     ss.historial.append(msg)
     st.rerun()
@@ -497,6 +538,7 @@ def vista_plantas():
     visibles = [p for p in con_usos if q in motor.normalizar(p["comun"] + " " + p["cientifico"])]
     st.caption(f"{len(visibles)} de {len(con_usos)} plantas")
     fuentes_indexadas = {m["fuente"] for m in motor.cargar_recursos()[0].get(include=["metadatas"])["metadatas"]}
+    cobertura = resultados_cobertura()
     for fila in range(0, len(visibles), 3):
         cols = st.columns(3)
         for col, p in zip(cols, visibles[fila:fila + 3]):
@@ -505,6 +547,8 @@ def vista_plantas():
                 st.markdown(f'<div class="planta-sci">{html.escape(p["cientifico"])}</div>', unsafe_allow_html=True)
                 indexadas = sum(a in fuentes_indexadas for a in p["archivos"])
                 st.caption(f"📄 {indexadas} de {len(p['archivos'])} fichas indexadas · " + ("usos en el grafo" if usos.tiene_usos(p) else "sin usos en el grafo"))
+                if p["comun"] in cobertura and not cobertura[p["comun"]].get("nombre_en_fragmento"):
+                    st.caption("⚠️ La prueba de búsqueda no encontró el nombre literal en los primeros fragmentos; revisa las fuentes.")
                 cient = p["cientifico"].replace("…", "")
                 st.button("Preguntar sobre esta planta", key=f"pl_{p['comun']}", on_click=preguntar,
                           args=(f"¿Para qué se usa {p['comun']} ({cient}) en la medicina y la cultura Tsáchila?", p["comun"]),

@@ -100,20 +100,31 @@ def main():
                 h.update(bloque)
         return h.hexdigest()
     huella_corpus = huella_archivo(os.path.join(RAIZ, "HITO 9", "chunks_tsachila.jsonl"))
+    huella_indice = huella_archivo(os.path.join(RAIZ, "HITO 11", "vectores_f16.npz"))
+    huella_grafo = huella_archivo(TRIPLETAS)
+    codigo = hashlib.sha256()
+    for ruta in ("HITO 10/graphrag.py", "HITO 11/agente.py", "HITO 11/usos.py", "HITO 11/seguridad.py",
+                 "INTERFAZ/motor_rag.py", "INTERFAZ/catalogo_plantas.json"):
+        codigo.update(huella_archivo(os.path.join(RAIZ, ruta)).encode("ascii"))
+    huella_codigo = codigo.hexdigest()
     try:
         commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=RAIZ, text=True).strip()
     except (OSError, subprocess.SubprocessError):
         commit = "desconocido"
+    identidad = hashlib.sha256((huella + huella_corpus + huella_indice + huella_grafo + huella_codigo
+                               + MODELO_JUEZ + agente.motor.MODELO_LLM).encode("utf-8")).hexdigest()
+    carpeta = os.path.join(AQUI, "evaluaciones")
+    os.makedirs(carpeta, exist_ok=True)
+    salida = os.path.join(carpeta, f"resultados_{identidad[:16]}.json")
     hechas = {}
-    if os.path.exists(RESULTADOS):
-        with open(RESULTADOS, encoding="utf-8") as f:
+    if os.path.exists(salida):
+        with open(salida, encoding="utf-8") as f:
             anterior = json.load(f)
-            if (anterior.get("huella_preguntas") == huella and anterior.get("commit") == commit
-                    and anterior.get("huella_corpus") == huella_corpus and anterior.get("juez") == MODELO_JUEZ):
+            if anterior.get("identidad_evaluacion") == identidad:
                 hechas = {x["id"]: x for x in anterior["detalle"]}
-            elif anterior.get("detalle"):
-                sys.exit("La evaluación existente pertenece a otra versión o carece de metadatos. Guarda una copia y elige un archivo nuevo antes de volver a evaluar.")
-    guardar(PREGUNTAS, preguntas)
+            else:
+                sys.exit("El archivo de evaluación no corresponde a esta configuración; no se sobrescribió.")
+    guardar(os.path.join(carpeta, f"preguntas_{identidad[:16]}.json"), preguntas)
     for item in preguntas:
         if item["id"] in hechas:
             continue
@@ -123,7 +134,12 @@ def main():
         hechas[item["id"]] = dict(item, respuesta=r["respuesta"], herramientas=r["herramientas"],
                                   **juzgar(api_key, item, r))
         detalle = [hechas[i] for i in sorted(hechas)]
-        guardar(RESULTADOS, {"evaluadas": len(detalle), "juez": MODELO_JUEZ, "huella_preguntas": huella, "huella_corpus": huella_corpus, "commit": commit, "fecha_utc": datetime.now(timezone.utc).isoformat(), "detalle": detalle,
+        guardar(salida, {"evaluadas": len(detalle), "juez": MODELO_JUEZ, "identidad_evaluacion": identidad,
+                         "huella_preguntas": huella, "huella_corpus": huella_corpus, "huella_indice": huella_indice,
+                         "huella_grafo_archivo": huella_grafo, "huella_codigo": huella_codigo,
+                         "modelo_redaccion": agente.motor.MODELO_LLM, "modelo_embeddings": agente.motor.MODELO_EMBEDDINGS,
+                         "nota_grafo": "El estado remoto de Neo4j puede diferir del archivo de tripletas.",
+                         "commit": commit, "fecha_utc": datetime.now(timezone.utc).isoformat(), "detalle": detalle,
                              "promedios": {m: round(sum(x[m] for x in detalle) / len(detalle), 3) for m in METRICAS}})
         print(f"{item['id']:>2}/30  " + "  ".join(f"{m[:12]}={hechas[item['id']][m]:.2f}" for m in METRICAS), flush=True)
 

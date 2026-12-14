@@ -22,7 +22,7 @@ from langgraph.graph import END, START, StateGraph
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 load_dotenv(os.path.join(RAIZ, ".env"))
 # Si el modelo ya está descargado, no consultar Hugging Face al cargar (arranque más rápido)
-if os.environ.get("MODO_NUBE") != "1" and os.path.isdir(os.path.expanduser("~/.cache/huggingface/hub/models--BAAI--bge-m3")):
+if os.environ.get("MODO_CHROMA") == "1" and os.path.isdir(os.path.expanduser("~/.cache/huggingface/hub/models--BAAI--bge-m3")):
     os.environ.setdefault("HF_HUB_OFFLINE", "1")
 sys.path.insert(0, os.path.join(RAIZ, "INTERFAZ"))
 sys.path.insert(0, os.path.join(RAIZ, "HITO 10"))
@@ -146,6 +146,13 @@ def buscar_documentos(e):
     return {"evidencia": evidencia, "traza": traza}
 
 
+def fuente_grafo_disponible(hecho):
+    """Solo utilizar relaciones cuya fuente documental exista en el corpus."""
+    nombre = hecho.get("fuente", "")
+    return bool(nombre and os.path.basename(nombre) == nombre and nombre.lower().endswith(".pdf")
+                and os.path.isfile(os.path.join(RAIZ, "Archivos", "corpus_rag_tsachila", nombre)))
+
+
 def consultar_grafo(e):
     try:
         driver, nombres = grafo_conectado()
@@ -168,8 +175,15 @@ def consultar_grafo(e):
                         hechos.append(h)
         # Los hechos de la planta nombrada van primero y completos
         propios = [h for p in plantas_nombradas(e["pregunta"]) for h in usos.hechos_de_planta(p)]
-        hechos = propios + [h for h in hechos if h not in propios]
-        return {"hechos": hechos[:40], "aviso": "" if hechos else "El grafo no aportó relaciones para esta pregunta."}
+        candidatos = propios + [h for h in hechos if h not in propios]
+        hechos = [h for h in candidatos if fuente_grafo_disponible(h)]
+        if not hechos:
+            aviso = "El grafo no aportó relaciones con una fuente documental disponible para esta pregunta."
+        elif len(hechos) < len(candidatos):
+            aviso = "Se omitieron relaciones del grafo cuya fuente no está disponible en el corpus."
+        else:
+            aviso = ""
+        return {"hechos": hechos[:40], "aviso": aviso}
     except Exception as error:
         _neo4j.clear()
         return {"hechos": [], "aviso": f"Neo4j no disponible ({type(error).__name__}); se usaron solo los documentos."}
@@ -194,7 +208,17 @@ def redactar(e):
         texto = re.sub("[\u2010\u2011\u2012\u2013]", "-", texto)  # guiones que rompen la verificación de citas
         return {"respuesta": texto, "t_llm": time.time() - t0}
     except Exception as error:
-        return {"respuesta": "", "t_llm": 0.0, "error": str(error)[:200]}
+        codigo = getattr(error, "status_code", None)
+        nombre = type(error).__name__.lower()
+        if codigo == 429:
+            categoria = "limite"
+        elif codigo in (401, 403):
+            categoria = "autenticacion"
+        elif "timeout" in nombre:
+            categoria = "tiempo"
+        else:
+            categoria = "servicio"
+        return {"respuesta": "", "t_llm": 0.0, "error": categoria}
 
 
 def construir_agente():
@@ -237,12 +261,181 @@ def garantizar_respuesta(r, pregunta):
         return r
     for planta in plantas_nombradas(pregunta):
         if usos.tiene_usos(planta):
-            hechos = usos.hechos_de_planta(planta)
+            hechos = [h for h in usos.hechos_de_planta(planta) if fuente_grafo_disponible(h)]
+            if not hechos:
+                continue
             r.update(respuesta=usos.respuesta_desde_grafo(planta, hechos), error=None,
                      aviso="Se usó una respuesta alternativa del grafo porque la generación no estuvo disponible o no encontró información.",
                      hechos=hechos + [h for h in r.get("hechos", []) if h not in hechos])
             break
     return r
+
+
+def respuesta_alternativa(pregunta, hechos, evidencia):
+    """Conserva solo hechos botánicos atribuidos de plantas identificadas en la pregunta."""
+    permitidas = {"TIENE_NOMBRE_CIENTIFICO": "Nombre científico registrado",
+                  "PERTENECE_A_FAMILIA": "Familia botánica registrada",
+                  "TIENE_NOMBRE_TSAFIQUI": "Nombre tsafiqui registrado"}
+    propios = [h for p in plantas_nombradas(pregunta) for h in usos.hechos_de_planta(p)]
+    elegidos = [h for h in propios if h in hechos and h["relacion"] in permitidas][:3]
+    if elegidos:
+        lineas = ["La documentación recuperada contiene estos datos botánicos:"]
+        lineas.extend(f"- {permitidas[h['relacion']]}: {h['objeto']}. {graphrag.cita_grafo(h)}" for h in elegidos)
+        lineas.append("Los usos tradicionales no demuestran eficacia clínica.")
+        return "\n".join(lineas)
+    if evidencia:
+        fuentes = " ".join(motor.formato_cita(ev) for ev in evidencia[:2])
+        return ("No pude confirmar una respuesta directa con la evidencia recuperada. "
+                f"Puedes revisar estos fragmentos en «Ver detalle y consola»: {fuentes}")
+    return motor.MENSAJE_SIN_EVIDENCIA
+
+
+def completar_nombre_cientifico(pregunta, respuesta, evidencia):
+    """Evita presentar un género como binomio si el fragmento muestra el nombre completo."""
+    if not re.search(r"nombre\s+cientifico", motor.normalizar(pregunta)):
+        return respuesta, False
+    plantas = motor.detectar_plantas(pregunta)
+    if len(plantas) != 1:
+        return respuesta, False
+    nombre = plantas[0]["cientifico"].strip()
+    if not re.fullmatch(r"[A-Za-z]+ [a-z]+", nombre):
+        return respuesta, False
+    normal = lambda t: " ".join(motor.normalizar(t).split())
+    texto_principal = re.sub(r"\[(?:Fuente|Grafo):[^\]]*\]", "", respuesta)
+    if not re.search(rf"(?<![a-z]){re.escape(normal(nombre.split()[0]))}(?![a-z])", normal(texto_principal)):
+        return ("No pude confirmar el nombre científico completo: la respuesta y el catálogo pueden diferir. "
+                "Revisa las fuentes antes de identificar la planta."), False
+    for ev in evidencia:
+        if normal(nombre) in normal(ev["texto"]):
+            return (f"El catálogo registra **{nombre}** y el fragmento recuperado menciona ese nombre. "
+                    f"{motor.formato_cita(ev)}"), True
+    return "No pude confirmar el nombre científico completo en los fragmentos recuperados.", False
+
+
+def referencia_taxonomica(nombre):
+    try:
+        with open(os.path.join(RAIZ, "INTERFAZ", "taxonomia_revisada.json"), encoding="utf-8") as archivo:
+            return json.load(archivo).get(nombre)
+    except (OSError, ValueError):
+        return None
+
+
+def consulta_cientifica_directa(pregunta, k, plantas, solo_foco):
+    """Responde con un fragmento literal para consultas simples de nombre científico."""
+    q = motor.normalizar(pregunta)
+    if not re.search(r"nombre\s+cientifico", q) or re.search(r"\b(y|ademas|tambien)\b", q):
+        return None
+    detectadas = motor.detectar_plantas(pregunta)
+    elegidas = detectadas or plantas or []
+    if len(elegidas) != 1:
+        return None
+    planta = elegidas[0]
+    nombre = planta["cientifico"].strip()
+    evidencia, traza = motor.recuperar(pregunta, k=k, plantas_foco=elegidas, solo_foco=solo_foco)
+    normal = lambda t: " ".join(motor.normalizar(t).split())
+    genero = normal(nombre.split()[0]) if nombre else ""
+    nombres_grafo = [h["objeto"] for h in usos.hechos_de_planta(planta)
+                     if h["relacion"] == "TIENE_NOMBRE_CIENTIFICO"]
+    conflicto = any(n.split() and normal(n.split()[0]) != genero
+                    and not normal(n.split()[0]).endswith("aceae") for n in nombres_grafo)
+    cita = next((ev for ev in evidencia if normal(nombre) in normal(ev["texto"])), None)
+    if not cita and not conflicto and re.fullmatch(r"[A-Za-z]+ [a-z]+", nombre):
+        cita = motor.buscar_nombre_literal(nombre, planta["archivos"], traza["vector"])
+        if not cita:
+            generales = ["Plantas Medicinales y Gastronómicas - Centro Cultural UNI-SHU (Texto Plano) (1).pdf",
+                         "Monografia_Etnobotanica_Plantas_Tradicionales_UNI_SHU_Tsachila.pdf"]
+            cita = motor.buscar_nombre_literal(nombre, generales, traza["vector"])
+        if cita:
+            evidencia = ([cita] + [ev for ev in evidencia if ev["id_chunk"] != cita["id_chunk"]])[:k]
+            traza["finales"] = evidencia
+            traza["candidatos_foco"].append(cita)
+    if not re.fullmatch(r"[A-Za-z]+ [a-z]+", nombre):
+        externa = referencia_taxonomica(nombre.split()[0]) if nombre else None
+        if externa:
+            texto = (f"El catálogo indica el género **{nombre.split()[0]}**, de la familia **{externa['familia']}**. "
+                     f"[Fuente: Plants of the World Online, Kew]({externa['url']})")
+            aviso = "El catálogo no confirma una especie; la fuente externa describe el género, no la identidad local."
+        else:
+            texto = "No pude confirmar el nombre científico completo: el catálogo contiene un nombre incompleto o una familia. Revisa las fuentes."
+            aviso = "El catálogo no registra un binomio completo para esta entrada."
+    elif conflicto:
+        externa = referencia_taxonomica(nombre)
+        if externa:
+            texto = (f"El catálogo propone **{nombre}**; el grafo registra otro nombre. "
+                     f"[Fuente taxonómica para {nombre}: Kew]({externa['url']})")
+            aviso = "La fuente externa confirma el taxón, pero no determina cuál corresponde al nombre común local."
+        else:
+            texto = "No pude confirmar el nombre científico completo: los registros del catálogo y del grafo pueden diferir. Revisa las fuentes."
+            aviso = "Se detectó una posible discrepancia taxonómica."
+    elif cita:
+        texto = (f"El catálogo registra **{nombre}** y el fragmento recuperado menciona ese nombre. "
+                 f"{motor.formato_cita(cita)}")
+        aviso = "La coincidencia literal requiere comprobar la relación con la planta en la fuente."
+    else:
+        externa = referencia_taxonomica(nombre)
+        if externa:
+            texto = (f"El catálogo propone **{nombre}**. [Fuente taxonómica: Kew]({externa['url']})")
+            aviso = "La fuente externa confirma el taxón, pero no su relación con el nombre común local."
+        else:
+            texto = "No pude confirmar el nombre científico completo en los fragmentos recuperados."
+            aviso = "No se encontró el nombre completo en los fragmentos consultados."
+    if "powo.science.kew.org" in texto:
+        aviso += " El enlace externo no se incluye en el contador de coincidencias."
+    total, verificadas, validas = motor.auditar_citas(texto, evidencia)
+    return {"respuesta": texto, "error": None, "evidencia": evidencia, "hechos": [], "traza": traza,
+            "herramientas": ["buscar_documentos"], "validas": validas, "total_citas": total,
+            "verificadas": verificadas, "t_llm": 0.0, "aviso": aviso, "modo": "extraccion"}
+
+
+def consulta_familia_directa(pregunta, k, plantas, solo_foco):
+    q = motor.normalizar(pregunta)
+    if not re.search(r"\bfamilia\b", q) or re.search(r"\b(y|ademas|tambien)\b", q):
+        return None
+    elegidas = motor.detectar_plantas(pregunta) or plantas or []
+    if len(elegidas) != 1:
+        return None
+    planta = elegidas[0]
+    evidencia, traza = motor.recuperar(pregunta, k=k, plantas_foco=elegidas, solo_foco=solo_foco)
+    familias = sorted({h["objeto"].strip() for h in usos.hechos_de_planta(planta)
+                       if h["relacion"] == "PERTENECE_A_FAMILIA" and h["objeto"].strip()})
+    normal = lambda t: " ".join(motor.normalizar(t).split())
+    cita = None
+    if len(familias) == 1:
+        familia = familias[0]
+        cita = next((ev for ev in evidencia if normal(familia) in normal(ev["texto"])), None)
+        if not cita:
+            cita = motor.buscar_nombre_literal(familia, planta["archivos"], traza["vector"])
+        if not cita:
+            generales = ["Plantas Medicinales y Gastronómicas - Centro Cultural UNI-SHU (Texto Plano) (1).pdf",
+                         "Monografia_Etnobotanica_Plantas_Tradicionales_UNI_SHU_Tsachila.pdf"]
+            cita = motor.buscar_nombre_literal(familia, generales, traza["vector"])
+    externa = None
+    if len(familias) != 1 or not cita:
+        externa = referencia_taxonomica(planta["cientifico"].strip())
+    if externa:
+        texto = (f"Si la planta corresponde a **{planta['cientifico']}**, Kew la clasifica en "
+                 f"**{externa['familia']}**. [Fuente: Plants of the World Online, Kew]({externa['url']})")
+        aviso = ("Esta fuente clasifica el nombre científico; no confirma por sí sola la identidad "
+                 "del nombre común. Las citas externas no se incluyen en el contador de coincidencias.")
+        if len(familias) > 1:
+            aviso += " El grafo contiene familias discrepantes."
+    elif cita:
+        evidencia = ([cita] + [ev for ev in evidencia if ev["id_chunk"] != cita["id_chunk"]])[:k]
+        traza["finales"] = evidencia
+        if cita not in traza["candidatos_foco"]:
+            traza["candidatos_foco"].append(cita)
+        texto = f"El grafo registra **{familia}** y el fragmento recuperado menciona esa familia. {motor.formato_cita(cita)}"
+        aviso = "La coincidencia literal requiere comprobar la relación con la planta en la fuente."
+    elif len(familias) > 1:
+        texto = "No pude confirmar la familia botánica: los registros del grafo difieren. Revisa las fuentes."
+        aviso = "Se detectaron familias distintas para esta planta."
+    else:
+        texto = "No pude confirmar la familia botánica con los fragmentos recuperados."
+        aviso = "No se encontró una familia única con apoyo documental."
+    total, verificadas, validas = motor.auditar_citas(texto, evidencia)
+    return {"respuesta": texto, "error": None, "evidencia": evidencia, "hechos": [], "traza": traza,
+            "herramientas": ["buscar_documentos"], "validas": validas, "total_citas": total,
+            "verificadas": verificadas, "t_llm": 0.0, "aviso": aviso, "modo": "extraccion"}
 
 
 def responder(pregunta, api_key, k=4, plantas=None, solo_foco=False, previa=None, reescribir=True):
@@ -252,10 +445,32 @@ def responder(pregunta, api_key, k=4, plantas=None, solo_foco=False, previa=None
         return {"respuesta": preventiva, "error": None, "evidencia": [], "hechos": [],
                 "traza": None, "herramientas": [], "validas": set(), "total_citas": 0,
                 "verificadas": 0, "t_llm": 0.0, "aviso": "Respuesta preventiva de salud."}
+    directa = consulta_cientifica_directa(pregunta, k, plantas, solo_foco)
+    if directa is not None:
+        return directa
+    directa = consulta_familia_directa(pregunta, k, plantas, solo_foco)
+    if directa is not None:
+        return directa
     r = AGENTE.invoke({"pregunta": pregunta, "previa": previa, "api_key": api_key, "k": k,
                        "plantas": plantas or [], "solo_foco": solo_foco, "reescribir": reescribir})
     if api_key:
         r = garantizar_respuesta(r, pregunta)
+    if r.get("respuesta"):
+        r["respuesta"], corregido = completar_nombre_cientifico(pregunta, r["respuesta"], r.get("evidencia", []))
+        if corregido:
+            r["aviso"] = "Se completó el nombre con un fragmento recuperado; verifica su pertinencia en la fuente."
+    texto = r.get("respuesta", "")
+    if texto:
+        comprobacion = graphrag.verificar_citas(texto, r.get("evidencia", []), r.get("hechos", []))
+        falta_cita = (not comprobacion["total"] and texto.strip() != motor.MENSAJE_SIN_EVIDENCIA
+                      and not texto.startswith("No pude confirmar"))
+        marcadores = len(re.findall(r"\[(?:Fuente|Grafo)\s*:", texto, flags=re.IGNORECASE))
+        cita_desconocida = (comprobacion["verificadas"] != comprobacion["total"]
+                            or marcadores != comprobacion["total"])
+        if falta_cita or cita_desconocida or seguridad.respuesta_con_riesgo(texto):
+            r["respuesta"] = respuesta_alternativa(pregunta, r.get("hechos", []), r.get("evidencia", []))
+            r["aviso"] = ("La respuesta generada se ocultó porque sus citas no coincidían con la evidencia "
+                          "o incluía afirmaciones de salud que requieren revisión profesional.")
     total, verificadas, validas = 0, 0, set()
     if r.get("respuesta"):
         total, verificadas, validas = motor.auditar_citas(r["respuesta"], r["evidencia"])

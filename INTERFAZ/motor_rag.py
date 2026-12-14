@@ -100,7 +100,7 @@ def detectar_plantas(pregunta):
 # -------------------------------------------------------------
 @lru_cache(maxsize=1)
 def cargar_recursos():
-    if os.environ.get("MODO_NUBE") == "1":  # HITO 11: modelo comprimido e índice compacto
+    if os.environ.get("MODO_CHROMA") != "1":  # Usar el mismo índice compacto en local y en la nube.
         import nube
         return nube.cargar_recursos()
     if not RUTA_DB.isascii():
@@ -276,6 +276,27 @@ def recuperar(pregunta, k=4, plantas_foco=None, solo_foco=False, pregunta_busque
 # -------------------------------------------------------------
 def formato_cita(ev):
     return f"[Fuente: {ev['fuente']}, Pág. {ev['pagina']}]"
+
+
+def buscar_nombre_literal(nombre, archivos, vector):
+    """Encuentra el fragmento de mayor similitud que menciona literalmente el nombre en las fichas."""
+    import numpy as np
+    coleccion, _ = cargar_recursos()
+    if not hasattr(coleccion, "vectores"):
+        return None
+    datos = coleccion.get(include=["metadatas", "documents"])
+    termino = " ".join(normalizar(nombre).split())
+    candidatos = []
+    for i, (meta, texto) in enumerate(zip(datos["metadatas"], datos["documents"])):
+        if meta.get("fuente") in archivos and termino in " ".join(normalizar(texto).split()):
+            score = float(np.dot(coleccion.vectores[i], np.asarray(vector, dtype=np.float32)))
+            candidatos.append((score, meta, texto))
+    if not candidatos:
+        return None
+    score, meta, texto = max(candidatos, key=lambda x: x[0])
+    return {"fuente": meta["fuente"], "pagina": int(meta["pagina"]), "id_chunk": meta["id_chunk"],
+            "texto": texto, "score": score, "distancia": max(0.0, 2 - 2 * score),
+            "origen": "coincidencia literal en ficha"}
 
 
 def construir_contexto(evidencia):

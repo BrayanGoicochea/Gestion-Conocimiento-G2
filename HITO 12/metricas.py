@@ -1,13 +1,14 @@
 """HITO 12 - Pop-up con las métricas de evaluación del agente."""
 import json
 import os
+import glob
 
 import streamlit as st
 
 RESULTADOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "resultados.json")
 # clave: (nombre, pregunta que responde, icono)
 NOMBRES = {
-    "faithfulness": ("Fidelidad", "¿Lo que dice sale de los documentos o lo inventa?", "🔒"),
+    "faithfulness": ("Fidelidad estimada", "Respaldo del contexto según el juez automático.", "🔒"),
     "answer_relevancy": ("Relevancia de la respuesta", "¿Contesta lo que se le preguntó?", "🎯"),
     "context_precision": ("Precisión del contexto", "De lo que buscó, ¿cuánto servía?", "🔍"),
     "context_recall": ("Cobertura del contexto", "¿Encontró todo lo que necesitaba?", "🧺"),
@@ -16,19 +17,21 @@ SIN_DATO = "no se encuentra registrada"
 
 
 def cargar():
-    if not os.path.exists(RESULTADOS):
+    recientes = glob.glob(os.path.join(os.path.dirname(RESULTADOS), "evaluaciones", "resultados_*.json"))
+    ruta = max(recientes, key=os.path.getmtime) if recientes else RESULTADOS
+    if not os.path.exists(ruta):
         return None
-    with open(RESULTADOS, encoding="utf-8") as f:
+    with open(ruta, encoding="utf-8") as f:
         return json.load(f)
 
 
 def nivel(v):
     """Semáforo: color y etiqueta según el puntaje."""
     if v >= 0.7:
-        return "#059669", "#ecfdf5", "Bueno"
+        return "#059669", "#ecfdf5", "70 % o más"
     if v >= 0.4:
-        return "#d97706", "#fffbeb", "Regular"
-    return "#dc2626", "#fef2f2", "Por mejorar"
+        return "#d97706", "#fffbeb", "40 a 69 %"
+    return "#dc2626", "#fef2f2", "Menos de 40 %"
 
 
 def tarjeta(clave, v):
@@ -60,6 +63,7 @@ def mostrar_metricas():
         st.info("Aún no hay resultados. Ejecuta HITO 12 / evaluar.py.")
         return
     st.caption("Evaluación histórica con juez automático y referencias derivadas del grafo. No demuestra eficacia clínica; versión y fecha pueden no estar disponibles.")
+    st.caption("Los rangos de color son orientativos y no constituyen una certificación de calidad.")
     st.caption(f"Fecha: {datos.get('fecha_utc', 'no registrada')} · Commit: {datos.get('commit', 'no registrado')} · Juez: {datos.get('juez', 'no registrado')}")
     detalle = datos["detalle"]
     st.caption(f"Se le hicieron {datos['evaluadas']} preguntas y se calificó cada respuesta de 0 % a 100 %.  "
