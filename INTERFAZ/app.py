@@ -2,6 +2,7 @@ import os
 import sys
 import html
 import time
+from urllib.parse import quote
 
 import streamlit as st
 
@@ -289,7 +290,14 @@ def tarjetas_fuentes(msg):
             continue
         vistas.add(clave)
         marca = " ✓" if clave in citadas else ""
-        chips.append(f'<span class="chip">📄 {html.escape(ev["fuente"])} · <b>pág. {ev["pagina"]}</b>{marca}</span>')
+        nombre = ev["fuente"]
+        if os.path.basename(nombre) != nombre or not nombre.lower().endswith(".pdf"):
+            continue
+        ruta = quote(nombre, safe="")
+        enlace = ("https://github.com/BrayanGoicochea/Gestion-Conocimiento-G2/blob/main/"
+                  f"Archivos/corpus_rag_tsachila/{ruta}#page={int(ev['pagina'])}")
+        chips.append(f'<a class="chip" href="{html.escape(enlace, quote=True)}" target="_blank" '
+                     f'rel="noopener noreferrer">📄 {html.escape(nombre)} · <b>pág. {ev["pagina"]}</b>{marca}</a>')
     return ('<div class="fuentes-titulo">Fuentes citadas en la respuesta</div>' + "".join(chips)) if chips else ""
 
 

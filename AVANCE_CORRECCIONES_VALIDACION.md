@@ -13,3 +13,17 @@ Base: main f8056c04f0c658007d176a5e78b918ddf8b6446b. Rama de trabajo: fix/valida
 - F18/F19: aviso de respuesta alternativa y solicitud de brevedad; aún falta evaluar salidas reales por planta.
 
 Se ejecutaron cuatro pruebas unitarias y una prueba de interfaz con recursos simulados (inicio y catálogo de 42 plantas). No se probaron las integraciones reales ni la aplicación pública con esta rama. No se garantiza que los problemas de seguridad estén completamente resueltos.
+
+## Avance adicional — 14 de diciembre de 2026
+
+- F07: se extrajeron 33 fragmentos de Biblia y 44 de San juanillo mediante PyMuPDF, con su número de página, y se añadieron vectores BAAI/bge-m3 normalizados al índice compacto. El índice tiene 24 575 identificadores únicos y 206 fuentes. Se verificaron dimensiones, valores finitos, correspondencia de identificadores, rango de páginas y recuperación por vector de cada archivo. PyMuPDF informó errores de estructura en los PDF; la extracción no garantiza que se haya recuperado todo su contenido. En modo local ChromaDB se necesita reindexación independiente.
+- F08: `COBERTURA_CATALOGO_VALIDACION.md` presenta un barrido literal de nombres para las 42 entradas. La ausencia de nombres en varias fichas exige revisión manual de pertinencia y atribución; no se declara suficiencia de corpus.
+- F12: las citas documentales coincidentes incluyen enlaces a los PDF del repositorio principal. La navegación exacta a una página puede variar según el visor de GitHub.
+- F14: la reanudación comprueba también la huella del corpus; conserva el resultado histórico cuando no es compatible y exige archivarlo manualmente antes de volver a ejecutar.
+- F16/F17: se añadieron mediana y percentil 95 para las consultas registradas. El almacenamiento sigue siendo local y temporal. Si no se puede escribir el registro, la consulta continúa.
+- La búsqueda combinada ya no descarta candidatos de una planta cuando otra devuelve cero resultados.
+- Las reglas preventivas ahora incluyen ejemplos relacionados con embarazo y menores. No cubren todas las formulaciones ni sustituyen validación clínica.
+
+Pendiente: validación independiente por especialistas y representantes autorizados de la comunidad; revisar pertinencia de los documentos para cada planta; probar la aplicación e integraciones reales de esta rama; evaluación integral de respuestas y persistencia de telemetría. La disponibilidad de un PDF y la coincidencia de su nombre y página no prueban que respalde una afirmación.
+
+Prueba adicional: consulta botánica real con Groq, grafo e índice compacto usando BAAI/bge-m3 local para generar la pregunta: achiote devolvió Bixaceae con dos citas coincidentes; la consulta sobre infección activó la respuesta preventiva. Se detectó y corrigió el forzado de modo sin conexión del modelo ONNX en despliegue de nube; no se ha probado aún una carga completa con ONNX en este equipo. La prueba botánica no valida todas las afirmaciones ni las demás plantas.

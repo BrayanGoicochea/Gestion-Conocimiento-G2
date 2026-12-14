@@ -22,7 +22,7 @@ from langgraph.graph import END, START, StateGraph
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 load_dotenv(os.path.join(RAIZ, ".env"))
 # Si el modelo ya está descargado, no consultar Hugging Face al cargar (arranque más rápido)
-if os.path.isdir(os.path.expanduser("~/.cache/huggingface/hub/models--BAAI--bge-m3")):
+if os.environ.get("MODO_NUBE") != "1" and os.path.isdir(os.path.expanduser("~/.cache/huggingface/hub/models--BAAI--bge-m3")):
     os.environ.setdefault("HF_HUB_OFFLINE", "1")
 sys.path.insert(0, os.path.join(RAIZ, "INTERFAZ"))
 sys.path.insert(0, os.path.join(RAIZ, "HITO 10"))

@@ -4,6 +4,7 @@ import os
 import sys
 from collections import Counter
 from datetime import datetime
+import statistics
 
 import pandas as pd
 import streamlit as st
@@ -21,10 +22,13 @@ REGISTRO = os.path.join(AQUI, "registro_consultas.jsonl")
 
 def registrar(segundos, herramientas, citas, verificadas, hechos=None, aviso=""):
     """Guarda indicadores de cada consulta (no se guarda el texto de la pregunta)."""
-    with open(REGISTRO, "a", encoding="utf-8") as f:
-        f.write(json.dumps({"fecha": datetime.now().isoformat(timespec="seconds"), "segundos": round(segundos, 1),
-                            "grafo_intento": "consultar_grafo" in herramientas, "grafo_hechos": bool(hechos), "grafo_error": "Neo4j no disponible" in aviso, "citas": citas,
-                            "verificadas": verificadas}) + "\n")
+    try:
+        with open(REGISTRO, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"fecha": datetime.now().isoformat(timespec="seconds"), "segundos": round(segundos, 1),
+                                "grafo_intento": "consultar_grafo" in herramientas, "grafo_hechos": bool(hechos), "grafo_error": "Neo4j no disponible" in aviso, "citas": citas,
+                                "verificadas": verificadas}) + "\n")
+    except OSError:
+        pass  # La telemetría no debe impedir que se entregue la respuesta.
 
 
 def consultas():
@@ -73,6 +77,13 @@ def mostrar_dashboard(n_documentos, n_fragmentos):
     nuevos = [x for x in q if "grafo_hechos" in x]
     u[2].metric("Grafo aportó hechos", f"{sum(x['grafo_hechos'] for x in nuevos)} / {len(nuevos)}" if nuevos else "—")
     u[3].metric("Citas coincidentes", f"{sum(x['verificadas'] for x in q) / citas:.0%}" if citas else "—")
+
+    tiempos = sorted(x["segundos"] for x in q if isinstance(x.get("segundos"), (int, float)))
+    if tiempos:
+        latencia = st.columns(2)
+        latencia[0].metric("Mediana de respuesta", f"{statistics.median(tiempos):.1f} s")
+        latencia[1].metric("Percentil 95 de respuesta", f"{tiempos[max(0, (95 * len(tiempos) + 99) // 100 - 1)]:.1f} s")
+        st.caption(f"Tiempos completos de {len(tiempos)} consultas registradas en esta instancia.")
 
     st.caption("Coincidencia identifica fuente y página en el contexto; no verifica el contenido ni la eficacia clínica. Los registros antiguos se excluyen del indicador del grafo.")
     datos = metricas.cargar()

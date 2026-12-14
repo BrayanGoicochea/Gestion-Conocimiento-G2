@@ -11,6 +11,7 @@ import json
 import math
 import time
 import unicodedata
+from itertools import zip_longest
 from functools import lru_cache
 
 RAIZ = os.path.dirname(os.path.abspath(__file__))
@@ -228,8 +229,8 @@ def recuperar(pregunta, k=4, plantas_foco=None, solo_foco=False, pregunta_busque
         # Una búsqueda por planta, intercaladas, para que ninguna se quede sin lugar
         por_planta = [_consultar(coleccion, vector, k * 2, p["archivos"]) for p in (plantas_foco or [])]
         candidatos_foco = []
-        for ronda in zip(*por_planta) if por_planta else []:
-            candidatos_foco.extend(ronda)
+        for ronda in zip_longest(*por_planta) if por_planta else []:
+            candidatos_foco.extend(ev for ev in ronda if ev is not None)
         for ev in candidatos_foco:
             ev["origen"] = "ficha de la planta"
     traza["t_busqueda"] = time.time() - t0

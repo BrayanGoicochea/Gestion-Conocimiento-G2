@@ -92,8 +92,14 @@ def main():
         sys.exit("Falta GROQ_API_KEY en el archivo .env de la raíz.")
     agente.grafo_conectado()  # sin grafo la evaluación no sería representativa
     preguntas = generar_preguntas()
-    guardar(PREGUNTAS, preguntas)
     huella = hashlib.sha256(json.dumps(preguntas, ensure_ascii=False, sort_keys=True).encode("utf8")).hexdigest()
+    def huella_archivo(ruta):
+        h = hashlib.sha256()
+        with open(ruta, "rb") as archivo:
+            for bloque in iter(lambda: archivo.read(1024 * 1024), b""):
+                h.update(bloque)
+        return h.hexdigest()
+    huella_corpus = huella_archivo(os.path.join(RAIZ, "HITO 9", "chunks_tsachila.jsonl"))
     try:
         commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=RAIZ, text=True).strip()
     except (OSError, subprocess.SubprocessError):
@@ -102,10 +108,12 @@ def main():
     if os.path.exists(RESULTADOS):
         with open(RESULTADOS, encoding="utf-8") as f:
             anterior = json.load(f)
-            if anterior.get("huella_preguntas") == huella and anterior.get("commit") == commit and anterior.get("juez") == MODELO_JUEZ:
+            if (anterior.get("huella_preguntas") == huella and anterior.get("commit") == commit
+                    and anterior.get("huella_corpus") == huella_corpus and anterior.get("juez") == MODELO_JUEZ):
                 hechas = {x["id"]: x for x in anterior["detalle"]}
             elif anterior.get("detalle"):
                 sys.exit("La evaluación existente pertenece a otra versión o carece de metadatos. Guarda una copia y elige un archivo nuevo antes de volver a evaluar.")
+    guardar(PREGUNTAS, preguntas)
     for item in preguntas:
         if item["id"] in hechas:
             continue
@@ -115,7 +123,7 @@ def main():
         hechas[item["id"]] = dict(item, respuesta=r["respuesta"], herramientas=r["herramientas"],
                                   **juzgar(api_key, item, r))
         detalle = [hechas[i] for i in sorted(hechas)]
-        guardar(RESULTADOS, {"evaluadas": len(detalle), "juez": MODELO_JUEZ, "huella_preguntas": huella, "commit": commit, "fecha_utc": datetime.now(timezone.utc).isoformat(), "detalle": detalle,
+        guardar(RESULTADOS, {"evaluadas": len(detalle), "juez": MODELO_JUEZ, "huella_preguntas": huella, "huella_corpus": huella_corpus, "commit": commit, "fecha_utc": datetime.now(timezone.utc).isoformat(), "detalle": detalle,
                              "promedios": {m: round(sum(x[m] for x in detalle) / len(detalle), 3) for m in METRICAS}})
         print(f"{item['id']:>2}/30  " + "  ".join(f"{m[:12]}={hechas[item['id']][m]:.2f}" for m in METRICAS), flush=True)
 
