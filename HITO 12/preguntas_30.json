@@ -1,0 +1,152 @@
+[
+  {
+    "pregunta": "¿Cuál es el nombre científico de la planta Achiote?",
+    "referencia": "Achiote: Bixa orellana",
+    "id": 1
+  },
+  {
+    "pregunta": "¿Cuál es el nombre científico de la planta Barbasco de rama?",
+    "referencia": "Barbasco de rama: Phyllanthaceae, Phyllanthus acuminatus",
+    "id": 2
+  },
+  {
+    "pregunta": "¿Cuál es el nombre científico de la planta Colin arashili?",
+    "referencia": "Colin arashili: Polybotrya alfredii",
+    "id": 3
+  },
+  {
+    "pregunta": "¿Cuál es el nombre científico de la planta Hierba del trueno?",
+    "referencia": "Hierba del trueno: Floscopa peruviana",
+    "id": 4
+  },
+  {
+    "pregunta": "¿Cuál es el nombre científico de la planta Oton korotape?",
+    "referencia": "Oton korotape: Ruellia colorata",
+    "id": 5
+  },
+  {
+    "pregunta": "¿Cuál es el nombre científico de la planta Planta insectívora?",
+    "referencia": "Planta insectívora: Nepenthes sp., Utricularia foliosa",
+    "id": 6
+  },
+  {
+    "pregunta": "¿Cuál es el nombre científico de la planta Simayuca?",
+    "referencia": "Simayuca: Manihot pavoniana, Manihot brachyloba",
+    "id": 7
+  },
+  {
+    "pregunta": "¿Cuál es el nombre científico de la planta Zarzaparrilla?",
+    "referencia": "Zarzaparrilla: Smilax officinalis",
+    "id": 8
+  },
+  {
+    "pregunta": "¿A qué familia botánica pertenece Synechanthus warsewiczianu?",
+    "referencia": "Synechanthus warsewiczianu: Araceae",
+    "id": 9
+  },
+  {
+    "pregunta": "¿A qué familia botánica pertenece Calathea crotalifera?",
+    "referencia": "Calathea crotalifera: Marantaceae",
+    "id": 10
+  },
+  {
+    "pregunta": "¿A qué familia botánica pertenece Albahaca de monte?",
+    "referencia": "Albahaca de monte: Lamiaceae",
+    "id": 11
+  },
+  {
+    "pregunta": "¿A qué familia botánica pertenece Colin arashili?",
+    "referencia": "Colin arashili: Dryopteridaceae",
+    "id": 12
+  },
+  {
+    "pregunta": "¿A qué familia botánica pertenece Katsa tape?",
+    "referencia": "Katsa tape: Solanaceae",
+    "id": 13
+  },
+  {
+    "pregunta": "¿A qué familia botánica pertenece Planta de murciélago?",
+    "referencia": "Planta de murciélago: Capparaceae, Cleomaceae",
+    "id": 14
+  },
+  {
+    "pregunta": "¿A qué familia botánica pertenece Suashi'li?",
+    "referencia": "Suashi'li: Fabaceae",
+    "id": 15
+  },
+  {
+    "pregunta": "¿Qué parte de la planta Ajengibre se utiliza?",
+    "referencia": "Ajengibre: hojas, raíces, Raíz",
+    "id": 16
+  },
+  {
+    "pregunta": "¿Qué parte de la planta Bastón de faraón se utiliza?",
+    "referencia": "Bastón de faraón: Flor",
+    "id": 17
+  },
+  {
+    "pregunta": "¿Qué parte de la planta Uña de gato se utiliza?",
+    "referencia": "Uña de gato: Tallo, Corteza leñosa",
+    "id": 18
+  },
+  {
+    "pregunta": "¿Qué parte de la planta Zarzaparrilla se utiliza?",
+    "referencia": "Zarzaparrilla: Raíz rizomatosa",
+    "id": 19
+  },
+  {
+    "pregunta": "¿Cuál es el nombre tsafiqui de Achiote?",
+    "referencia": "Achiote: Mú",
+    "id": 20
+  },
+  {
+    "pregunta": "¿Cuál es el nombre tsafiqui de Helecho?",
+    "referencia": "Helecho: Hará",
+    "id": 21
+  },
+  {
+    "pregunta": "¿Cuál es el nombre tsafiqui de Pinta?",
+    "referencia": "Pinta: Pinta",
+    "id": 22
+  },
+  {
+    "pregunta": "¿Qué plantas se registran para picadura de insectos?",
+    "referencia": "Bejuco, Hierba de serpiente, Zaragoza",
+    "id": 23
+  },
+  {
+    "pregunta": "¿Qué plantas se registran para estrés?",
+    "referencia": "Suashili, Bastón de faraón",
+    "id": 24
+  },
+  {
+    "pregunta": "¿Qué plantas se registran para inflamación de la próstata?",
+    "referencia": "Betilla, Uña de gato",
+    "id": 25
+  },
+  {
+    "pregunta": "¿Qué plantas se registran para parásitos intestinales?",
+    "referencia": "Ayahuasca, Paban-Shili",
+    "id": 26
+  },
+  {
+    "pregunta": "¿Qué plantas se registran para hemorragias?",
+    "referencia": "Espasmo de arco, Cordoncillo",
+    "id": 27
+  },
+  {
+    "pregunta": "¿Qué plantas se registran para sistema nervioso?",
+    "referencia": "Ajengibre",
+    "id": 28
+  },
+  {
+    "pregunta": "¿A qué familia pertenecen las plantas que se registran para picadura de insectos?",
+    "referencia": "Bejuco: Cyclanthaceae, Hierba de serpiente: Melastomataceae, Zaragoza: Aristolochiaceae",
+    "id": 29
+  },
+  {
+    "pregunta": "¿A qué familia pertenecen las plantas que se registran para estrés?",
+    "referencia": "Suashili: Fabaceae, Bastón de faraón: Zingiberaceae",
+    "id": 30
+  }
+]

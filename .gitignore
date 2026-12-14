@@ -1,0 +1,22 @@
+# Claves y secretos
+.env
+!.env.example
+.streamlit/secrets.toml
+
+# Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Logs
+*.log
+*.err
+
+# Vectores intermedios (pesados, se regeneran)
+vectores_lotes/
+# Índice vectorial y registro local
+HITO 9/chroma_db_tsachila/
+HITO 13/registro_consultas.jsonl

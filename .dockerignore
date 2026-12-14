@@ -1,0 +1,7 @@
+.env
+.git
+**/__pycache__
+**/*.pdf
+HITO 9/vectores_lotes
+.streamlit/secrets.toml
+HITO 13/registro_consultas.jsonl

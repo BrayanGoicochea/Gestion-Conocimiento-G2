@@ -7,3 +7,5 @@ torch
 pypdf
 streamlit
 groq
+python-dotenv
+neo4j

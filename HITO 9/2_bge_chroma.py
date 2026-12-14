@@ -1,30 +1,32 @@
 import os
 import json
 import shutil
+import sys
 import time
+import numpy as np
 import torch
 from langchain_core.documents import Document
 from langchain_chroma import Chroma
 from langchain_huggingface import HuggingFaceEmbeddings
 
 # -------------------------------------------------------------
-# 1. MAXIMIZAR RENDIMIENTO EN CPU MULTI-CORE (32 GB RAM)
+# 1. OPTIMIZACIÓN DE RECURSOS DE CPU
 # -------------------------------------------------------------
-num_cores = os.cpu_count() or 8
+# Usar todos los hilos del procesador disponibles para operaciones de tensores
+num_cores = os.cpu_count() or 4
 torch.set_num_threads(num_cores)
-torch.set_num_interop_threads(2)
 os.environ["OMP_NUM_THREADS"] = str(num_cores)
 os.environ["MKL_NUM_THREADS"] = str(num_cores)
 
-# Rutas del entorno local
+# Rutas
 DIRECTORIO_ACTUAL = os.path.dirname(os.path.abspath(__file__))
 ARCHIVO_JSONL = os.path.join(DIRECTORIO_ACTUAL, "chunks_tsachila.jsonl")
 RUTA_CHROMA_DB = os.path.join(DIRECTORIO_ACTUAL, "chroma_db_tsachila")
+# Vectores ya calculados, un archivo .npy por lote (permite reanudar tras una interrupción)
+RUTA_LOTES = os.path.join(DIRECTORIO_ACTUAL, "vectores_lotes")
 
-
-### Convierte cada línea de texto del JSON en un objeto Document de LangChain. 
-# Dentro del diccionario metadata, guarda "id_chunk" 
-# (que es el ID numérico: 1, 2, 3... 18338) junto a la fuente y la página.
+TAMANO_LOTE = 600
+TAMANO_ESCRITURA_CHROMA = 2000
 
 def cargar_chunks_desde_disco(ruta_archivo):
     documentos = []
@@ -32,7 +34,7 @@ def cargar_chunks_desde_disco(ruta_archivo):
         print(f"[!] Error: No se encuentra el archivo de chunks: {ruta_archivo}")
         return []
 
-    print(f"-> Leyendo fragmentos desde: {ruta_archivo}")
+    print(f"-> Cargando fragmentos desde: {ruta_archivo}")
     with open(ruta_archivo, "r", encoding="utf-8") as f:
         for linea in f:
             if linea.strip():
@@ -46,65 +48,83 @@ def cargar_chunks_desde_disco(ruta_archivo):
                     }
                 )
                 documentos.append(doc)
-    print(f"-> Total cargados: {len(documentos)} chunks en memoria RAM.")
+    print(f"-> Total cargados: {len(documentos)} chunks.")
     return documentos
 
-def ejecutar_parte2_alta_potencia():
+def ruta_lote(i):
+    return os.path.join(RUTA_LOTES, f"lote_{i:06d}.npy")
+
+def ejecutar_parte2_optimizada():
     print("=" * 70)
-    print(f"   HITO 9: INDEXACIÓN ACELERADA (32GB RAM - {num_cores} CORES)")
+    print(f"   HITO 9: INDEXACIÓN ACELERADA EN CPU ({num_cores} HILOS PARALELOS)")
     print("=" * 70)
 
     inicio = time.time()
     chunks = cargar_chunks_desde_disco(ARCHIVO_JSONL)
     if not chunks:
         return
+    total_chunks = len(chunks)
 
-    # Limpiar base previa para indexar desde cero
-    if os.path.exists(RUTA_CHROMA_DB):
-        print(f"-> Limpiando directorio previo en: {RUTA_CHROMA_DB}")
-        shutil.rmtree(RUTA_CHROMA_DB)
+    # Con --reiniciar se descarta todo lo calculado; sin él se reanuda
+    if "--reiniciar" in sys.argv:
+        for ruta in (RUTA_LOTES, RUTA_CHROMA_DB):
+            if os.path.exists(ruta):
+                print(f"-> Limpiando: {ruta}")
+                shutil.rmtree(ruta)
+    os.makedirs(RUTA_LOTES, exist_ok=True)
 
-    print("\n[Paso 1/2] Inicializando BAAI/bge-m3 optimizado...")
-    
-    # Se eliminó 'show_progress_bar' para evitar duplicidad de argumento
+    print("\n[Paso 1/3] Cargando BAAI/bge-m3 desde caché...")
     embeddings = HuggingFaceEmbeddings(
         model_name="BAAI/bge-m3",
         model_kwargs={"device": "cpu"},
         encode_kwargs={
             "normalize_embeddings": True,
-            "batch_size": 128
+            "batch_size": 64  # Procesa más fragmentos por ciclo matricial sin saturar RAM
         }
     )
 
-    print(f"\n[Paso 2/2] Indexando en ChromaDB con lotes extendidos...")
-    TAMANO_LOTE = 1200
-    total_chunks = len(chunks)
-    
-    # Inicialización de la colección persistente en disco
-    vectorstore = Chroma(
-        collection_name="corpus_tsachila",
-        embedding_function=embeddings,
-        persist_directory=RUTA_CHROMA_DB
-    )
-
+    print(f"\n[Paso 2/3] Calculando vectores por lotes (se guardan en disco uno a uno)...")
     for i in range(0, total_chunks, TAMANO_LOTE):
+        destino = ruta_lote(i)
+        if os.path.exists(destino):
+            continue  # ya calculado en una corrida anterior
+
         tiempo_lote = time.time()
         lote = chunks[i : i + TAMANO_LOTE]
-
-        vectorstore.add_documents(documents=lote) # acaespecificamente se hace el embedding
+        vectores = np.array(
+            embeddings.embed_documents([c.page_content for c in lote]), dtype=np.float32
+        )
+        # Escritura atómica: un corte a mitad de escritura no deja un lote corrupto
+        np.save(destino + ".tmp.npy", vectores)
+        os.replace(destino + ".tmp.npy", destino)
 
         procesados = min(i + TAMANO_LOTE, total_chunks)
         porcentaje = (procesados / total_chunks) * 100
-        segundos_lote = time.time() - tiempo_lote
-        print(f"   * Progreso: {procesados}/{total_chunks} ({porcentaje:.1f}%) | Lote en {segundos_lote:.1f}s")
+        print(f"   * Progreso: {procesados}/{total_chunks} ({porcentaje:.1f}%) - Lote en {time.time() - tiempo_lote:.1f}s")
+
+    print(f"\n[Paso 3/3] Construyendo la base Chroma con los vectores calculados...")
+    if os.path.exists(RUTA_CHROMA_DB):
+        shutil.rmtree(RUTA_CHROMA_DB)
+    vectorstore = Chroma(embedding_function=embeddings, persist_directory=RUTA_CHROMA_DB)
+    todos = np.concatenate([np.load(ruta_lote(i)) for i in range(0, total_chunks, TAMANO_LOTE)])
+    assert len(todos) == total_chunks, f"Vectores ({len(todos)}) != chunks ({total_chunks})"
+
+    for i in range(0, total_chunks, TAMANO_ESCRITURA_CHROMA):
+        parte = chunks[i : i + TAMANO_ESCRITURA_CHROMA]
+        vectorstore._collection.add(
+            ids=[f"chunk_{c.metadata['id_chunk']}" for c in parte],
+            embeddings=todos[i : i + TAMANO_ESCRITURA_CHROMA].tolist(),
+            documents=[c.page_content for c in parte],
+            metadatas=[c.metadata for c in parte],
+        )
 
     duracion = time.time() - inicio
     print("\n" + "=" * 70)
-    print("¡INDEXACIÓN COMPLETADA EXITOSAMENTE!")
-    print(f"Total vectores generados: {total_chunks}")
-    print(f"Tiempo total: {duracion / 60:.2f} minutos")
-    print(f"Ubicación de ChromaDB: {RUTA_CHROMA_DB}")
+    print("¡INDEXACIÓN FINALIZADA!")
+    print(f"Total vectores en Chroma: {vectorstore._collection.count()}")
+    print(f"Tiempo total de esta corrida: {duracion / 60:.2f} minutos")
+    print(f"Directorio local: {RUTA_CHROMA_DB}")
     print("=" * 70)
 
 if __name__ == "__main__":
-    ejecutar_parte2_alta_potencia()
+    ejecutar_parte2_optimizada()
