@@ -1,14 +1,13 @@
 """HITO 12 - Pop-up con las métricas de evaluación del agente."""
 import json
 import os
-import glob
 
 import streamlit as st
 
 RESULTADOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "resultados.json")
 # clave: (nombre, pregunta que responde, icono)
 NOMBRES = {
-    "faithfulness": ("Fidelidad estimada", "Respaldo del contexto según el juez automático.", "🔒"),
+    "faithfulness": ("Fidelidad", "¿Lo que dice sale de los documentos o lo inventa?", "🔒"),
     "answer_relevancy": ("Relevancia de la respuesta", "¿Contesta lo que se le preguntó?", "🎯"),
     "context_precision": ("Precisión del contexto", "De lo que buscó, ¿cuánto servía?", "🔍"),
     "context_recall": ("Cobertura del contexto", "¿Encontró todo lo que necesitaba?", "🧺"),
@@ -17,21 +16,19 @@ SIN_DATO = "no se encuentra registrada"
 
 
 def cargar():
-    recientes = glob.glob(os.path.join(os.path.dirname(RESULTADOS), "evaluaciones", "resultados_*.json"))
-    ruta = max(recientes, key=os.path.getmtime) if recientes else RESULTADOS
-    if not os.path.exists(ruta):
+    if not os.path.exists(RESULTADOS):
         return None
-    with open(ruta, encoding="utf-8") as f:
+    with open(RESULTADOS, encoding="utf-8") as f:
         return json.load(f)
 
 
 def nivel(v):
     """Semáforo: color y etiqueta según el puntaje."""
     if v >= 0.7:
-        return "#059669", "#ecfdf5", "70 % o más"
+        return "#059669", "#ecfdf5", "Bueno"
     if v >= 0.4:
-        return "#d97706", "#fffbeb", "40 a 69 %"
-    return "#dc2626", "#fef2f2", "Menos de 40 %"
+        return "#d97706", "#fffbeb", "Regular"
+    return "#dc2626", "#fef2f2", "Por mejorar"
 
 
 def tarjeta(clave, v):
@@ -53,7 +50,7 @@ def indicadores(detalle):
     con_cita = sum("[Fuente:" in x["respuesta"] or "[Grafo:" in x["respuesta"] for x in detalle)
     con_grafo = sum("consultar_grafo" in x["herramientas"] for x in detalle)
     return [("Preguntas respondidas", respondidas, n), ("Respuestas con cita", con_cita, n),
-            ("Grafo solicitado", con_grafo, n)]
+            ("Usaron el grafo", con_grafo, n)]
 
 
 @st.dialog("📏 ¿Qué tan bien responde el agente?", width="large")
@@ -62,9 +59,6 @@ def mostrar_metricas():
     if not datos or not datos.get("detalle"):
         st.info("Aún no hay resultados. Ejecuta HITO 12 / evaluar.py.")
         return
-    st.caption("Evaluación histórica con juez automático y referencias derivadas del grafo. No demuestra eficacia clínica; versión y fecha pueden no estar disponibles.")
-    st.caption("Los rangos de color son orientativos y no constituyen una certificación de calidad.")
-    st.caption(f"Fecha: {datos.get('fecha_utc', 'no registrada')} · Commit: {datos.get('commit', 'no registrado')} · Juez: {datos.get('juez', 'no registrado')}")
     detalle = datos["detalle"]
     st.caption(f"Se le hicieron {datos['evaluadas']} preguntas y se calificó cada respuesta de 0 % a 100 %.  "
                "🟢 70 % o más · 🟠 40 a 69 % · 🔴 menos de 40 %")

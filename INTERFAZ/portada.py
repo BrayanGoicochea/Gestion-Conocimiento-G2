@@ -163,7 +163,7 @@ def mostrar_portada(cifras):
                 f'<div class="foto"><img src="{_foto()}" alt="Integrantes del pueblo Tsáchila con su vestimenta tradicional"></div>'
                 '<div class="portada-texto"><span class="portada-etiqueta">CONOCIMIENTO ANCESTRAL</span>'
                 '<h1>Saberes <em>Tsáchila</em></h1>'
-                '<p>Plantas, usos y palabras de un pueblo, conectados con evidencia documental.</p>'
+                '<p>Plantas, usos y palabras de un pueblo, conectados en un grafo. Cada respuesta cita su fuente.</p>'
                 f'<div class="cifras">{datos}</div></div><div class="ribete"></div></div>', unsafe_allow_html=True)
     # Streamlit baja al final cuando hay caja de chat: en la pantalla de inicio se vuelve arriba
     st.html(ARRIBA, unsafe_allow_javascript=True)

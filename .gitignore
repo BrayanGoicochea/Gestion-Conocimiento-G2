@@ -20,9 +20,3 @@ vectores_lotes/
 # Índice vectorial y registro local
 HITO 9/chroma_db_tsachila/
 HITO 13/registro_consultas.jsonl
-
-# Resultados temporales de consultas reales
-VALIDACION_RESPUESTAS_42.json
-HITO 12/evaluaciones/
-VALIDACION_DIRECTA_42.json
-VALIDACION_FAMILIAS_42.json

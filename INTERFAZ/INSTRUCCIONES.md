@@ -1,21 +1,52 @@
-# Interfaz · Saberes Tsáchila
+# Interfaz · Saberes Tsáchila (RAG)
 
-La aplicación utiliza por defecto el índice compacto de `HITO 11/vectores_f16.npz`, los fragmentos de `HITO 9/chunks_tsachila.jsonl` y el modelo ONNX de `Xenova/bge-m3`, tanto localmente como en la nube. La primera carga necesita descargar el modelo. Si se establece explícitamente `MODO_CHROMA=1`, se usa la base Chroma local: debe reconstruirse y comprobarse cuando cambien los fragmentos.
+Chatbot sobre medicina ancestral Tsáchila. Usa la base vectorial creada en `HITO 9/chroma_db_tsachila`
+(solo lectura; no modifica nada de los HITO).
 
-## Ejecución local
+## Cómo ejecutarla
 
-Desde la raíz del repositorio:
+**Opción 1 (la fácil):** doble clic en `INICIAR_INTERFAZ.bat`.
+
+**Opción 2 (terminal):**
 
 ```powershell
-python -m pip install -r requirements.txt
-python -m streamlit run INTERFAZ/app.py
+cd "C:\Proyecto avance GESTION DE CONOCIMIENTO\INTERFAZ"
+python -m streamlit run app.py
 ```
 
-La app abre en `http://localhost:8501`. Para respuestas generadas configura `GROQ_API_KEY` en el `.env` local ignorado por Git o en los secretos privados de Streamlit. Para el grafo configura también `NEO4J_URI`, `NEO4J_USERNAME` y `NEO4J_PASSWORD`. Nunca imprimas ni compartas sus valores, ni incluyas credenciales en Git.
+Se abre en <http://localhost:8501>. La primera carga tarda ~1 minuto (carga el modelo `BAAI/bge-m3`).
+Para detenerla: `Ctrl + C` en la terminal o cerrar la ventana.
 
-## Lectura de resultados
+Requisitos: `pip install -r "..\HITO 9\requirements.txt"` (ya instalados en este equipo).
 
-- El catálogo muestra todas sus plantas y la cantidad de fichas presentes en el índice. Una ficha indexada no demuestra que sea pertinente o suficiente.
-- Las citas que coinciden con el contexto indican que el identificador de fuente y página o el hecho del grafo estuvieron disponibles; no verifican que el contenido respalde la afirmación ni su eficacia clínica. Los hechos del grafo no siempre tienen página.
-- Las respuestas de salud se tratan con reglas preventivas y los usos tradicionales son información documental, no una indicación médica. Los filtros automáticos no sustituyen revisión profesional.
-- El dashboard separa estado técnico, calidad histórica y experiencia. Su registro local es temporal y no guarda las preguntas.
+> **Importante:** el proyecto debe estar en una ruta **sin tildes** (como `C:\Proyecto avance GESTION DE CONOCIMIENTO`).
+> En Windows, ChromaDB no puede abrir su índice si la ruta contiene caracteres como `Ó`.
+
+## Cómo guardar tu API key de Groq (para no pegarla cada vez)
+
+**Opción A · Variable de entorno de Windows (recomendada).** Una sola vez, en PowerShell:
+
+```powershell
+setx GROQ_API_KEY "pega_aqui_tu_clave"
+```
+
+Cierra y vuelve a abrir la terminal (o el `.bat`) y la interfaz mostrará *"API key de Groq detectada"*.
+Para comprobar: `echo $env:GROQ_API_KEY` en una terminal nueva.
+
+**Opción B · Archivo local del proyecto.** Crea `INTERFAZ\.streamlit\secrets.toml` con:
+
+```toml
+GROQ_API_KEY = "pega_aqui_tu_clave"
+```
+
+Ese archivo está en `.gitignore`, así que no se sube a GitHub.
+
+**Nunca** pegues la clave dentro de `app.py`, ni la subas al repositorio. Si se filtra, revócala en la consola de Groq y genera otra.
+
+## Qué incluye
+
+- **💬 Consulta:** chat con respuesta redactada, citas verificadas (verde/rojo) y tarjetas con la fuente y página de cada dato.
+- **Preguntas sugeridas** por tema (dolencias, plantas, cultura) y **catálogo de 42 plantas**.
+- **🖥️ Consola RAG** bajo cada respuesta: vector de la pregunta, candidatos de ChromaDB con similitud, fragmentos elegidos y prompt enviado al LLM.
+- **Detección de plantas:** si mencionas una planta del catálogo, se priorizan sus fichas.
+- **🔬 Cómo funciona:** explicación del pipeline para exponer.

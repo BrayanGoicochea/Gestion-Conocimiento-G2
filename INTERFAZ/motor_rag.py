@@ -11,7 +11,6 @@ import json
 import math
 import time
 import unicodedata
-from itertools import zip_longest
 from functools import lru_cache
 
 RAIZ = os.path.dirname(os.path.abspath(__file__))
@@ -33,8 +32,8 @@ REGLAS OBLIGATORIAS:
 3. Nunca inventes nombres de archivos, números de página, plantas ni preparaciones.
 4. Si los fragmentos no contienen la respuesta, responde exactamente: "{MENSAJE_SIN_EVIDENCIA}"
    Si solo la contienen en parte, responde lo que esté respaldado y declara explícitamente qué parte no se encuentra registrada en el corpus.
-5. Redacta en español, con tono claro y breve: 1 a 3 frases salvo que el usuario pida más detalle. Describe usos como registros tradicionales, nunca como eficacia clínica demostrada. No recomiendes dosis ni usos en embarazo.
-6. Si la consulta incluye salud, aclara que los usos tradicionales no demuestran eficacia clínica y no sustituyen la atención profesional.
+5. Redacta en español, con tono académico y claro. Usa párrafos breves o viñetas.
+6. Si la consulta trata una situación de riesgo para la salud (p. ej., mordedura de serpiente), termina recordando que la información es documental y no sustituye la atención médica profesional.
 7. Si el MENSAJE ORIGINAL DEL USUARIO pide un formato o extensión (p. ej. "más resumido", "en una frase", "con viñetas", "explícalo fácil"), aplícalo a la respuesta a la PREGUNTA, manteniendo las citas obligatorias."""
 
 MODELO_REESCRITURA = "llama-3.1-8b-instant"  # rápido; si no está disponible se usa MODELO_LLM
@@ -100,7 +99,7 @@ def detectar_plantas(pregunta):
 # -------------------------------------------------------------
 @lru_cache(maxsize=1)
 def cargar_recursos():
-    if os.environ.get("MODO_CHROMA") != "1":  # Usar el mismo índice compacto en local y en la nube.
+    if os.environ.get("MODO_NUBE") == "1":  # HITO 11: modelo comprimido e índice compacto
         import nube
         return nube.cargar_recursos()
     if not RUTA_DB.isascii():
@@ -229,8 +228,8 @@ def recuperar(pregunta, k=4, plantas_foco=None, solo_foco=False, pregunta_busque
         # Una búsqueda por planta, intercaladas, para que ninguna se quede sin lugar
         por_planta = [_consultar(coleccion, vector, k * 2, p["archivos"]) for p in (plantas_foco or [])]
         candidatos_foco = []
-        for ronda in zip_longest(*por_planta) if por_planta else []:
-            candidatos_foco.extend(ev for ev in ronda if ev is not None)
+        for ronda in zip(*por_planta) if por_planta else []:
+            candidatos_foco.extend(ronda)
         for ev in candidatos_foco:
             ev["origen"] = "ficha de la planta"
     traza["t_busqueda"] = time.time() - t0
@@ -276,27 +275,6 @@ def recuperar(pregunta, k=4, plantas_foco=None, solo_foco=False, pregunta_busque
 # -------------------------------------------------------------
 def formato_cita(ev):
     return f"[Fuente: {ev['fuente']}, Pág. {ev['pagina']}]"
-
-
-def buscar_nombre_literal(nombre, archivos, vector):
-    """Encuentra el fragmento de mayor similitud que menciona literalmente el nombre en las fichas."""
-    import numpy as np
-    coleccion, _ = cargar_recursos()
-    if not hasattr(coleccion, "vectores"):
-        return None
-    datos = coleccion.get(include=["metadatas", "documents"])
-    termino = " ".join(normalizar(nombre).split())
-    candidatos = []
-    for i, (meta, texto) in enumerate(zip(datos["metadatas"], datos["documents"])):
-        if meta.get("fuente") in archivos and termino in " ".join(normalizar(texto).split()):
-            score = float(np.dot(coleccion.vectores[i], np.asarray(vector, dtype=np.float32)))
-            candidatos.append((score, meta, texto))
-    if not candidatos:
-        return None
-    score, meta, texto = max(candidatos, key=lambda x: x[0])
-    return {"fuente": meta["fuente"], "pagina": int(meta["pagina"]), "id_chunk": meta["id_chunk"],
-            "texto": texto, "score": score, "distancia": max(0.0, 2 - 2 * score),
-            "origen": "coincidencia literal en ficha"}
 
 
 def construir_contexto(evidencia):

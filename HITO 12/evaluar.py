@@ -4,9 +4,6 @@ Las respuestas de referencia salen de las tripletas del proyecto; un LLM actúa 
 Uso: python evaluar.py   (reanudable: conserva las preguntas ya evaluadas)
 """
 import json
-import hashlib
-import subprocess
-from datetime import datetime, timezone
 import os
 import sys
 from collections import defaultdict
@@ -92,39 +89,11 @@ def main():
         sys.exit("Falta GROQ_API_KEY en el archivo .env de la raíz.")
     agente.grafo_conectado()  # sin grafo la evaluación no sería representativa
     preguntas = generar_preguntas()
-    huella = hashlib.sha256(json.dumps(preguntas, ensure_ascii=False, sort_keys=True).encode("utf8")).hexdigest()
-    def huella_archivo(ruta):
-        h = hashlib.sha256()
-        with open(ruta, "rb") as archivo:
-            for bloque in iter(lambda: archivo.read(1024 * 1024), b""):
-                h.update(bloque)
-        return h.hexdigest()
-    huella_corpus = huella_archivo(os.path.join(RAIZ, "HITO 9", "chunks_tsachila.jsonl"))
-    huella_indice = huella_archivo(os.path.join(RAIZ, "HITO 11", "vectores_f16.npz"))
-    huella_grafo = huella_archivo(TRIPLETAS)
-    codigo = hashlib.sha256()
-    for ruta in ("HITO 10/graphrag.py", "HITO 11/agente.py", "HITO 11/usos.py", "HITO 11/seguridad.py",
-                 "INTERFAZ/motor_rag.py", "INTERFAZ/catalogo_plantas.json"):
-        codigo.update(huella_archivo(os.path.join(RAIZ, ruta)).encode("ascii"))
-    huella_codigo = codigo.hexdigest()
-    try:
-        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=RAIZ, text=True).strip()
-    except (OSError, subprocess.SubprocessError):
-        commit = "desconocido"
-    identidad = hashlib.sha256((huella + huella_corpus + huella_indice + huella_grafo + huella_codigo
-                               + MODELO_JUEZ + agente.motor.MODELO_LLM).encode("utf-8")).hexdigest()
-    carpeta = os.path.join(AQUI, "evaluaciones")
-    os.makedirs(carpeta, exist_ok=True)
-    salida = os.path.join(carpeta, f"resultados_{identidad[:16]}.json")
+    guardar(PREGUNTAS, preguntas)
     hechas = {}
-    if os.path.exists(salida):
-        with open(salida, encoding="utf-8") as f:
-            anterior = json.load(f)
-            if anterior.get("identidad_evaluacion") == identidad:
-                hechas = {x["id"]: x for x in anterior["detalle"]}
-            else:
-                sys.exit("El archivo de evaluación no corresponde a esta configuración; no se sobrescribió.")
-    guardar(os.path.join(carpeta, f"preguntas_{identidad[:16]}.json"), preguntas)
+    if os.path.exists(RESULTADOS):
+        with open(RESULTADOS, encoding="utf-8") as f:
+            hechas = {x["id"]: x for x in json.load(f)["detalle"]}
     for item in preguntas:
         if item["id"] in hechas:
             continue
@@ -134,12 +103,7 @@ def main():
         hechas[item["id"]] = dict(item, respuesta=r["respuesta"], herramientas=r["herramientas"],
                                   **juzgar(api_key, item, r))
         detalle = [hechas[i] for i in sorted(hechas)]
-        guardar(salida, {"evaluadas": len(detalle), "juez": MODELO_JUEZ, "identidad_evaluacion": identidad,
-                         "huella_preguntas": huella, "huella_corpus": huella_corpus, "huella_indice": huella_indice,
-                         "huella_grafo_archivo": huella_grafo, "huella_codigo": huella_codigo,
-                         "modelo_redaccion": agente.motor.MODELO_LLM, "modelo_embeddings": agente.motor.MODELO_EMBEDDINGS,
-                         "nota_grafo": "El estado remoto de Neo4j puede diferir del archivo de tripletas.",
-                         "commit": commit, "fecha_utc": datetime.now(timezone.utc).isoformat(), "detalle": detalle,
+        guardar(RESULTADOS, {"evaluadas": len(detalle), "juez": MODELO_JUEZ, "detalle": detalle,
                              "promedios": {m: round(sum(x[m] for x in detalle) / len(detalle), 3) for m in METRICAS}})
         print(f"{item['id']:>2}/30  " + "  ".join(f"{m[:12]}={hechas[item['id']][m]:.2f}" for m in METRICAS), flush=True)
 
