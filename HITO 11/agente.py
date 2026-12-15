@@ -125,7 +125,9 @@ def decidir(e):
                 model=MODELO_DECISION, temperature=0, max_completion_tokens=800, reasoning_effort="low",
                 tools=HERRAMIENTAS, tool_choice="required",
                 messages=[{"role": "system", "content": "Eres un agente sobre medicina ancestral Tsáchila. Elige las "
-                           "herramientas necesarias. Corrige faltas y, si es un seguimiento, completa la pregunta."},
+                           "herramientas necesarias. Corrige faltas y, si es un seguimiento, completa la pregunta. "
+                           "Si cuenta un síntoma ('tengo fiebre, qué hago'), la consulta debe ser "
+                           "'¿Qué plantas o remedios se usan para <síntoma>?'. No agregues datos que no dijo."},
                           {"role": "user", "content": f"Pregunta anterior: {e.get('previa') or '(ninguna)'}\n"
                                                       f"Pregunta: {e['pregunta']}"}])
             llamadas = r.choices[0].message.tool_calls or []

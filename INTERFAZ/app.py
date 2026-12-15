@@ -68,7 +68,7 @@ st.markdown("""
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 html, body, [class*="css"], .stMarkdown, button, input, textarea { font-family: 'Inter', system-ui, sans-serif; }
 #MainMenu, footer { visibility: hidden; }
-.block-container { padding-top: 1.6rem; padding-bottom: 6rem; max-width: 1180px; }
+.block-container { padding-top: 1.4rem; padding-bottom: 7rem; max-width: 860px; }
 
 /* ---------- Cabecera ---------- */
 .hero {
@@ -107,9 +107,19 @@ div.stButton > button {
 div.stButton > button:hover { background: #059669; color: #fff; border-color: #059669; transform: translateY(-2px); box-shadow: 0 8px 18px rgba(5,150,105,.28); }
 
 /* ---------- Chat ---------- */
-[data-testid="stChatMessage"] { background: #fff; border: 1px solid #e5efe9; border-radius: 20px; padding: 1rem 1.2rem; box-shadow: 0 4px 14px rgba(6,78,59,.06); margin-bottom: .9rem; }
+[data-testid="stChatMessage"] { background: #fff; border: 1px solid #e5efe9; border-radius: 16px; padding: .75rem 1rem; box-shadow: 0 3px 10px rgba(6,78,59,.05); margin-bottom: .7rem; font-size: .95rem; line-height: 1.55; }
+[data-testid="stChatMessage"] p { margin-bottom: .45rem; }
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) { background: #ecfdf5; border-color: #a7f3d0; }
-[data-testid="stChatInput"] { border-radius: 18px; }
+
+/* ---------- Cuadro para escribir: fondo blanco, borde verde y sombra para que se note ---------- */
+[data-testid="stBottom"], [data-testid="stBottom"] > div { background: #f6faf8; }
+[data-testid="stChatInput"] { border-radius: 16px; background: #ffffff; border: 2px solid #34d399;
+    box-shadow: 0 6px 22px rgba(5, 150, 105, .22); }
+[data-testid="stChatInput"] > div { background: #ffffff; border-radius: 14px; }
+[data-testid="stChatInput"]:focus-within { border-color: #059669; box-shadow: 0 8px 26px rgba(5, 150, 105, .34); }
+[data-testid="stChatInput"] textarea { font-size: 1.02rem; color: #1f2937; background: #ffffff;
+    field-sizing: content; height: auto !important; min-height: 30px; max-height: 150px !important; }
+[data-testid="stChatInput"] textarea::placeholder { color: #6b7280; opacity: 1; }
 
 /* ---------- Citas ---------- */
 .cita { padding: .05rem .4rem; border-radius: 7px; font-size: .8rem; font-weight: 600; white-space: normal; }
@@ -167,6 +177,7 @@ aplicar_estilo()
 @st.cache_resource(show_spinner="Cargando el modelo BAAI/bge-m3 y la base vectorial (la primera vez tarda ~1 minuto)...")
 def iniciar_motor():
     motor.cargar_recursos()
+    motor.precalentar()
     return motor.estadisticas()
 
 
@@ -240,6 +251,15 @@ with st.sidebar:
         api_key = st.text_input("🔑 Groq API Key", type="password",
                                 help="Pégala aquí o guárdala en Windows para no repetirlo (ver INSTRUCCIONES.md).")
 
+    if api_key and st.button("📶 Probar conexión con Groq", width="stretch",
+                             help="Hace una llamada mínima a cada modelo y mide cuánto tarda. Úsalo antes de exponer."):
+        with st.spinner("Probando…"):
+            for modelo, ok, seg, limite, error in motor.probar_conexion(api_key):
+                if ok:
+                    st.success(f"{modelo}: {seg:.1f} s (límite {limite} s)")
+                else:
+                    st.error(f"{modelo}: falló a los {seg:.1f} s. {error}")
+
     with st.expander("⚙️ Opciones avanzadas"):
         k = st.slider("Fragmentos a recuperar", 1, 10, 4, help="Cuántos fragmentos se entregan al LLM como evidencia.")
         st.selectbox("Enfocar en una planta", ["— Ninguna —"] + nombres_plantas, key="foco_sel",
@@ -271,7 +291,7 @@ def resaltar_citas(respuesta, validas):
 
     def reemplazo(m):
         fuente = html.unescape(m.group(1)).strip()
-        ok = (fuente, int(m.group(2))) in validas
+        ok = motor.clave_cita(fuente, m.group(2)) in validas
         clase = "cita-ok" if ok else "cita-ko"
         titulo = "Cita verificada contra la evidencia recuperada" if ok else "Cita NO encontrada en la evidencia recuperada"
         return f'<span class="cita {clase}" title="{titulo}">{m.group(0).replace("_", "&#95;")}</span>'
@@ -280,14 +300,14 @@ def resaltar_citas(respuesta, validas):
 
 
 def tarjetas_fuentes(msg):
-    citadas = {(f.strip(), int(p)) for f, p in motor.PATRON_CITA.findall(msg["content"])}
+    citadas = {motor.clave_cita(f, p) for f, p in motor.PATRON_CITA.findall(msg["content"])}
     vistas, chips = set(), []
     for ev in msg["evidencia"]:
         clave = (ev["fuente"], ev["pagina"])
         if clave in vistas:
             continue
         vistas.add(clave)
-        marca = " ✓" if clave in citadas else ""
+        marca = " ✓" if motor.clave_cita(ev["fuente"], ev["pagina"]) in citadas else ""
         chips.append(f'<span class="chip">📄 {html.escape(motor.nombre_legible(ev["fuente"]))} · <b>pág. {ev["pagina"]}</b>{marca}</span>')
     return '<div class="fuentes-titulo">Fuentes</div>' + "".join(chips)
 
@@ -310,11 +330,14 @@ def texto_consola(msg):
     if r:
         L += ["[0/5] REESCRITURA DE LA PREGUNTA (corrige ortografía y lenguaje coloquial)",
               f'      modelo       : {r["modelo"] or "—"}  ({r["segundos"]:.1f} s)',
-              f'      contexto     : {r.get("contexto") or "(sin pregunta anterior)"}',
+              f'      contexto     : {r.get("turnos", 0)} turno(s) previo(s) de la conversación',
+              f'      tipo         : {r.get("tipo", "nueva")}  (nueva / seguimiento / reformular)',
               f'      original     : {t["pregunta"]}',
               f'      para buscar  : {t["pregunta_busqueda"]}' + ("" if r["cambio"] else "   (sin cambios)")]
         if not r["modelo"]:
             L.append(f'      no disponible ({r.get("error")}) → se usó la pregunta original')
+        if t.get("reutilizada"):
+            L.append("      → solo pidió cambiar la forma de la respuesta anterior: se reutilizan las mismas fuentes (no se busca de nuevo)")
         L.append("")
     L += ["[1/5] VECTORIZACIÓN DE LA PREGUNTA",
           f'      modelo       : {t["modelo"]} (CPU)',
@@ -384,7 +407,8 @@ def mostrar_proceso(msg, idx):
         st.markdown("**③ Mensaje que recibió el LLM**")
         with st.expander("Instrucciones del sistema (reglas de citación)"):
             st.code(motor.PROMPT_SISTEMA, language="text")
-        st.code(motor.construir_mensaje_usuario(t["pregunta_busqueda"], t["finales"], t["pregunta"]), language="text")
+        st.code(motor.construir_mensaje_usuario(t["pregunta_busqueda"], t["finales"], t["pregunta"],
+                                                t.get("respuesta_anterior")), language="text")
 
 
 def mostrar_respuesta(msg, idx):
@@ -392,14 +416,23 @@ def mostrar_respuesta(msg, idx):
     if msg.get("aviso"):
         st.info(msg["aviso"])
     if msg.get("error"):
-        st.error(f"No se pudo redactar la respuesta con Groq: {msg['error']}")
+        error_min = msg["error"].lower()
+        if "429" in error_min or "rate limit" in error_min:
+            pista = " Se alcanzó el límite de uso por minuto de Groq: espera unos segundos y vuelve a preguntar."
+        elif any(x in error_min for x in ("timed out", "timeout", "connection")):
+            pista = " Revisa tu conexión a internet y vuelve a intentarlo."
+        else:
+            pista = ""
+        st.error(f"No se pudo redactar la respuesta con Groq: {msg['error']}.{pista} Abajo siguen las fuentes encontradas.")
     if msg.get("sin_llm"):
         st.markdown('<div class="aviso">🔑 Sin clave de Groq no se redacta la respuesta; abajo están las fuentes que encontré.</div>',
                     unsafe_allow_html=True)
     elif msg["content"]:
         st.markdown(resaltar_citas(msg["content"], msg["validas"]), unsafe_allow_html=True)
     rees = msg["traza"].get("reescritura")
-    if rees and rees["cambio"]:
+    if msg["traza"].get("reutilizada"):
+        st.caption("🔁 Reformulé mi respuesta anterior con las mismas fuentes (sin buscar de nuevo).")
+    elif rees and rees["cambio"]:
         st.caption(f'🔎 Entendí tu pregunta como: «{msg["traza"]["pregunta_busqueda"]}»')
     if msg["evidencia"]:
         st.markdown(tarjetas_fuentes(msg), unsafe_allow_html=True)
@@ -420,20 +453,27 @@ def mostrar_respuesta(msg, idx):
 def procesar(pregunta, k, solo_foco, api_key, reescribir):
     """HITO 11: la respuesta la produce el agente (documentos + grafo)."""
     with st.chat_message("assistant", avatar="🌿"):
-        with st.spinner("El agente está consultando los documentos y el grafo…"):
-            t0 = time.time()
-            plantas = []
-            if ss.foco_sel != "— Ninguna —":
-                plantas = [next(p for p in catalogo if p["comun"] == ss.foco_sel)]
-            previas = [m["content"] for m in ss.historial[:-1] if m["role"] == "user"]
-            r = agente.responder(pregunta, api_key, k=k, plantas=plantas, solo_foco=solo_foco,
-                                 previa=previas[-1] if previas else None)
-            msg = {"role": "assistant", "content": r.get("respuesta", ""), "evidencia": r["evidencia"],
-                   "traza": r["traza"], "validas": r["validas"], "total_citas": r["total_citas"],
-                   "verificadas": r["verificadas"], "t_llm": r.get("t_llm", 0.0),
-                   "sin_llm": not api_key or bool(r.get("error")), "error": r.get("error"),
-                   "herramientas": r["herramientas"], "hechos": r.get("hechos", []), "aviso": r.get("aviso", "")}
-            registrar(time.time() - t0, r["herramientas"], r["total_citas"], r["verificadas"])
+        if motor.turnos_previos(ss.historial[:-1]) and motor.es_pedido_de_formato(pregunta):
+            # "resumen porfas": reutiliza fuentes y respuesta anterior, sin buscar de nuevo
+            with st.spinner("Reformulando la respuesta anterior…"):
+                msg = motor.responder(pregunta, ss.historial[:-1], k, solo_foco, api_key,
+                                      reescribir=reescribir, foco_nombre=ss.foco_sel)
+            msg.update(herramientas=[], hechos=[], aviso="")
+        else:
+            with st.spinner("El agente está consultando los documentos y el grafo…"):
+                t0 = time.time()
+                plantas = []
+                if ss.foco_sel != "— Ninguna —":
+                    plantas = [next(p for p in catalogo if p["comun"] == ss.foco_sel)]
+                turnos = motor.turnos_previos(ss.historial[:-1])
+                r = agente.responder(pregunta, api_key, k=k, plantas=plantas, solo_foco=solo_foco,
+                                     previa=turnos[-1]["pregunta"] if turnos else None)
+                msg = {"role": "assistant", "content": r.get("respuesta", ""), "evidencia": r["evidencia"],
+                       "traza": r["traza"], "validas": r["validas"], "total_citas": r["total_citas"],
+                       "verificadas": r["verificadas"], "t_llm": r.get("t_llm", 0.0),
+                       "sin_llm": not api_key or bool(r.get("error")), "error": r.get("error"),
+                       "herramientas": r["herramientas"], "hechos": r.get("hechos", []), "aviso": r.get("aviso", "")}
+                registrar(time.time() - t0, r["herramientas"], r["total_citas"], r["verificadas"])
     ss.historial.append(msg)
     st.rerun()
 
